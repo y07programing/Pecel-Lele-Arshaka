@@ -354,9 +354,12 @@ async function applyRollbackBackup(rollback: BackupData): Promise<void> {
     console.error('Rollback localStorage failed:', e);
   }
 
-  // For IndexedDB transactions, we need to clear and re-insert
-  // This is complex - for now we'll note that rollback of transactions is not fully implemented
-  // In a production app, we'd need a proper transaction restore mechanism
+  // Restore IndexedDB transactions
+  try {
+    await restoreTransactionsToIndexedDB(rollback.transactions);
+  } catch (e) {
+    console.error('Rollback IndexedDB transactions failed:', e);
+  }
 }
 
 /**
