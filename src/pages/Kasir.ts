@@ -338,6 +338,22 @@ export function createKasirPage(): HTMLElement {
     });
   }
 
+  // Event delegation handler for menu grid clicks (defined once, stable reference)
+  function handleMenuGridClick(e: MouseEvent): void {
+    const target = e.target as HTMLElement;
+    const btn = target.closest('.kasir-menu-card-add');
+    if (!btn) return;
+    const id = btn.getAttribute('data-id');
+    if (!id) return;
+    const menuItem = getMenuItems().find((i) => i.id === id);
+    if (menuItem) {
+      addToCart(menuItem);
+    }
+  }
+
+  // Attach event delegation ONCE during initialization
+  menuGrid.addEventListener('click', handleMenuGridClick);
+
   function renderMenu(): void {
     let items = getAvailableMenuItems();
 
@@ -363,24 +379,7 @@ export function createKasirPage(): HTMLElement {
         <button class="kasir-menu-card-add" data-id="${item.id}">Tambah</button>
       </div>
     `).join('');
-
-    // Event delegation: single listener on menuGrid for all add buttons
-    // Using addEventListener (more robust than onclick property)
-    // Remove any existing listener first to avoid duplicates
-    menuGrid.removeEventListener('click', handleMenuGridClick);
-    menuGrid.addEventListener('click', handleMenuGridClick);
-  }
-
-  function handleMenuGridClick(e: MouseEvent): void {
-    const target = e.target as HTMLElement;
-    const btn = target.closest('.kasir-menu-card-add');
-    if (!btn) return;
-    const id = btn.getAttribute('data-id');
-    if (!id) return;
-    const menuItem = getMenuItems().find((i) => i.id === id);
-    if (menuItem) {
-      addToCart(menuItem);
-    }
+    // No need to re-attach event listener - delegation on parent persists
   }
 
   function addToCart(menuItem: MenuItem): void {
