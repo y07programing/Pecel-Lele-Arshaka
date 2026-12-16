@@ -366,7 +366,7 @@ export function createKasirPage(): HTMLElement {
 
     menuGrid.querySelectorAll('.kasir-menu-card-add').forEach((btn) => {
       btn.addEventListener('click', (e) => {
-        const target = e.target as HTMLElement;
+        const target = e.currentTarget as HTMLElement;
         const id = target.getAttribute('data-id')!;
         const menuItem = getMenuItems().find((i) => i.id === id);
         if (menuItem) {
