@@ -364,16 +364,21 @@ export function createKasirPage(): HTMLElement {
       </div>
     `).join('');
 
-    menuGrid.querySelectorAll('.kasir-menu-card-add').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        const target = e.currentTarget as HTMLElement;
-        const id = target.getAttribute('data-id')!;
-        const menuItem = getMenuItems().find((i) => i.id === id);
-        if (menuItem) {
-          addToCart(menuItem);
+    // Event delegation: single listener on menuGrid for all add buttons
+    // This is more robust than individual listeners and survives re-renders
+    menuGrid.onclick = (e) => {
+      const target = e.target as HTMLElement;
+      const btn = target.closest('.kasir-menu-card-add');
+      if (btn) {
+        const id = btn.getAttribute('data-id');
+        if (id) {
+          const menuItem = getMenuItems().find((i) => i.id === id);
+          if (menuItem) {
+            addToCart(menuItem);
+          }
         }
-      });
-    });
+      }
+    };
   }
 
   function addToCart(menuItem: MenuItem): void {
