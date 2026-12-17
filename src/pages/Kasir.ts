@@ -14,7 +14,6 @@ export function createKasirPage(): HTMLElement {
 
   // ==================== STATE (mirip barbershop: let cart = []) ====================
   let cartItems: CartItem[] = [];
-  let currentView: 'menu' | 'cart' | 'checkout' = 'menu';
   let orderType: OrderType = 'dine-in';
   let selectedPaymentMethod: PaymentMethod = 'cash';
   let cashReceived: number | undefined;
@@ -34,139 +33,141 @@ export function createKasirPage(): HTMLElement {
       </span>
     </div>
 
-    <!-- ==================== NAVIGASI VIEW (mirip barbershop switchView) ==================== -->
-    <div class="kasir-nav-bar">
-      <button class="kasir-nav-btn kasir-nav-active" data-view="menu">📋 Menu</button>
-      <button class="kasir-nav-btn" data-view="cart">🛒 Keranjang</button>
-      <button class="kasir-nav-btn" data-view="checkout">💳 Checkout</button>
+    <!-- ==================== LAYOUT UTAMA: MENU (kiri) + KERANJANG (kanan) ==================== -->
+    <div class="kasir-layout">
+      <!-- Area Menu (kiri) -->
+      <section class="kasir-menu-section" aria-label="Daftar Menu">
+        <div class="kasir-menu-header">
+          <h2 class="kasir-menu-title">Daftar Menu</h2>
+          <p class="kasir-menu-subtitle">Pilih item untuk ditambahkan ke keranjang</p>
+        </div>
+
+        <div class="kasir-search-bar">
+          <input
+            type="text"
+            id="kasir-search-input"
+            class="kasir-search-input glass-input"
+            placeholder="Cari menu..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="kasir-category-bar">
+          <div class="kasir-category-scroll">
+            <!-- Kategori diisi oleh JavaScript -->
+          </div>
+        </div>
+
+        <div class="kasir-menu-grid-scroll">
+          <div class="kasir-menu-grid" id="kasir-menu-grid"></div>
+        </div>
+      </section>
+
+      <!-- Panel Keranjang (kanan) -->
+      <section class="kasir-cart-section" aria-label="Keranjang Belanja">
+        <div class="kasir-cart-header">
+          <h2 class="kasir-cart-title">Keranjang Belanja</h2>
+          <p class="kasir-cart-subtitle">Ulas item sebelum checkout</p>
+        </div>
+
+        <div class="kasir-cart-items-scroll" id="kasir-cart-items">
+          <!-- Cart items diisi oleh renderCart() -->
+        </div>
+
+        <div class="kasir-cart-footer">
+          <div class="kasir-cart-summary">
+            <div class="kasir-cart-total-row">
+              <span class="kasir-cart-total-label">Total</span>
+              <span class="kasir-cart-total-value" id="kasir-cart-total-value">Rp 0</span>
+            </div>
+          </div>
+          <div class="kasir-cart-actions">
+            <button class="kasir-btn-clear glass-btn" id="kasir-btn-clear">Clear</button>
+            <button class="kasir-btn-checkout glass-btn btn-primary" id="kasir-btn-checkout">Checkout</button>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <!-- ==================== VIEW: MENU (terpisah dari keranjang) ==================== -->
-    <section class="kasir-view kasir-view-active" id="kasir-view-menu" aria-label="Daftar Menu">
-      <div class="kasir-menu-header">
-        <h2 class="kasir-menu-title">Daftar Menu</h2>
-        <p class="kasir-menu-subtitle">Pilih item untuk ditambahkan ke keranjang</p>
-      </div>
-
-      <div class="kasir-search-bar">
-        <input
-          type="text"
-          id="kasir-search-input"
-          class="kasir-search-input glass-input"
-          placeholder="Cari menu..."
-          autocomplete="off"
-        />
-      </div>
-
-      <div class="kasir-category-bar">
-        <div class="kasir-category-scroll">
-          <!-- Kategori diisi oleh JavaScript -->
+    <!-- ==================== MODAL CHECKOUT (pop-up di atas halaman) ==================== -->
+    <div class="kasir-checkout-modal" id="kasir-checkout-modal" style="display: none;">
+      <div class="kasir-checkout-backdrop" id="kasir-checkout-backdrop"></div>
+      <div class="kasir-checkout-dialog glass-modal">
+        <div class="kasir-checkout-header">
+          <h2 class="kasir-checkout-title">Pembayaran</h2>
+          <p class="kasir-checkout-subtitle">Selesaikan transaksi pelanggan</p>
         </div>
-      </div>
 
-      <div class="kasir-menu-grid-scroll">
-        <div class="kasir-menu-grid" id="kasir-menu-grid"></div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW: KERANJANG (terpisah dari menu) ==================== -->
-    <section class="kasir-view" id="kasir-view-cart" style="display: none;" aria-label="Keranjang Belanja">
-      <div class="kasir-cart-header">
-        <h2 class="kasir-cart-title">Keranjang Belanja</h2>
-        <p class="kasir-cart-subtitle">Ulas item sebelum checkout</p>
-      </div>
-
-      <div class="kasir-cart-items-scroll" id="kasir-cart-items">
-        <!-- Cart items diisi oleh renderCart() -->
-      </div>
-
-      <div class="kasir-cart-footer">
-        <div class="kasir-cart-summary">
-          <div class="kasir-cart-total-row">
-            <span class="kasir-cart-total-label">Total</span>
-            <span class="kasir-cart-total-value" id="kasir-cart-total-value">Rp 0</span>
+        <div class="kasir-checkout-body">
+          <div class="kasir-checkout-section">
+            <h3 class="kasir-checkout-section-title">Ringkasan Pesanan</h3>
+            <div class="kasir-checkout-items" id="kasir-checkout-items">
+              <!-- Item checkout diisi oleh renderCheckoutItems() -->
+            </div>
+            <div class="kasir-checkout-row">
+              <span class="kasir-checkout-row-label">Total Pembayaran</span>
+              <span class="kasir-checkout-row-value" id="kasir-checkout-total">Rp 0</span>
+            </div>
+            <div class="kasir-checkout-row">
+              <span class="kasir-checkout-row-label">Jenis Pesanan</span>
+              <span class="kasir-checkout-row-value" id="kasir-checkout-order-type">Makan di Sini</span>
+            </div>
           </div>
-        </div>
-        <div class="kasir-cart-actions">
-          <button class="kasir-btn-clear glass-btn" id="kasir-btn-clear">Clear</button>
-          <button class="kasir-btn-checkout glass-btn btn-primary" id="kasir-btn-checkout-view">Checkout</button>
-        </div>
-      </div>
-    </section>
 
-    <!-- ==================== VIEW: CHECKOUT (terpisah dari menu & keranjang) ==================== -->
-    <section class="kasir-view" id="kasir-view-checkout" style="display: none;" aria-label="Checkout Transaksi">
-      <div class="kasir-checkout-header">
-        <h2 class="kasir-checkout-title">Pembayaran</h2>
-        <p class="kasir-checkout-subtitle">Selesaikan transaksi pelanggan</p>
-      </div>
-
-      <div class="kasir-checkout-body">
-        <div class="kasir-checkout-section">
-          <h3 class="kasir-checkout-section-title">Ringkasan Pesanan</h3>
-          <div class="kasir-checkout-row">
-            <span class="kasir-checkout-row-label">Total Pembayaran</span>
-            <span class="kasir-checkout-row-value" id="kasir-checkout-total">Rp 0</span>
+          <div class="kasir-checkout-section">
+            <h3 class="kasir-checkout-section-title">Metode Pembayaran</h3>
+            <div class="kasir-payment-options">
+              <label class="kasir-payment-option kasir-payment-selected" data-method="cash">
+                <input type="radio" name="paymentMethod" value="cash" checked>
+                <span class="kasir-payment-option-label">Tunai</span>
+              </label>
+              <label class="kasir-payment-option" data-method="qris">
+                <input type="radio" name="paymentMethod" value="qris">
+                <span class="kasir-payment-option-label">QRIS</span>
+              </label>
+              <label class="kasir-payment-option" data-method="transfer">
+                <input type="radio" name="paymentMethod" value="transfer">
+                <span class="kasir-payment-option-label">Transfer Bank</span>
+              </label>
+            </div>
           </div>
-          <div class="kasir-checkout-row">
-            <span class="kasir-checkout-row-label">Jenis Pesanan</span>
-            <span class="kasir-checkout-row-value" id="kasir-checkout-order-type">Makan di Sini</span>
+
+          <div class="kasir-checkout-section kasir-cash-section">
+            <h3 class="kasir-checkout-section-title">Pembayaran Tunai</h3>
+            <div class="kasir-cash-input-section">
+              <label class="kasir-cash-input-label">Jumlah Uang Diterima</label>
+              <input
+                type="number"
+                class="kasir-cash-input glass-input"
+                id="kasir-cash-received"
+                placeholder="0"
+                min="0"
+                step="1000"
+              />
+              <div class="kasir-cash-hint">Total: Rp <span id="kasir-cash-hint-total">0</span></div>
+              <div id="kasir-cash-feedback"></div>
+            </div>
+          </div>
+
+          <div class="kasir-checkout-section kasir-non-cash-section" style="display: none;">
+            <div class="kasir-payment-status-info">
+              <span class="kasir-payment-status-badge kasir-status-pending">Menunggu Verifikasi</span>
+              <p class="kasir-payment-status-text">Pembayaran melalui <span id="kasir-non-cash-method">QRIS</span> akan diverifikasi secara manual.</p>
+            </div>
           </div>
         </div>
 
-        <div class="kasir-checkout-section">
-          <h3 class="kasir-checkout-section-title">Metode Pembayaran</h3>
-          <div class="kasir-payment-options">
-            <label class="kasir-payment-option kasir-payment-selected" data-method="cash">
-              <input type="radio" name="paymentMethod" value="cash" checked>
-              <span class="kasir-payment-option-label">Tunai</span>
-            </label>
-            <label class="kasir-payment-option" data-method="qris">
-              <input type="radio" name="paymentMethod" value="qris">
-              <span class="kasir-payment-option-label">QRIS</span>
-            </label>
-            <label class="kasir-payment-option" data-method="transfer">
-              <input type="radio" name="paymentMethod" value="transfer">
-              <span class="kasir-payment-option-label">Transfer Bank</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="kasir-checkout-section kasir-cash-section">
-          <h3 class="kasir-checkout-section-title">Pembayaran Tunai</h3>
-          <div class="kasir-cash-input-section">
-            <label class="kasir-cash-input-label">Jumlah Uang Diterima</label>
-            <input
-              type="number"
-              class="kasir-cash-input glass-input"
-              id="kasir-cash-received"
-              placeholder="0"
-              min="0"
-              step="1000"
-            />
-            <div class="kasir-cash-hint">Total: Rp <span id="kasir-cash-hint-total">0</span></div>
-            <div id="kasir-cash-feedback"></div>
-          </div>
-        </div>
-
-        <div class="kasir-checkout-section kasir-non-cash-section" style="display: none;">
-          <div class="kasir-payment-status-info">
-            <span class="kasir-payment-status-badge kasir-status-pending">Menunggu Verifikasi</span>
-            <p class="kasir-payment-status-text">Pembayaran melalui <span id="kasir-non-cash-method">QRIS</span> akan diverifikasi secara manual.</p>
-          </div>
+        <div class="kasir-checkout-footer">
+          <button class="kasir-btn-cancel glass-btn" id="kasir-btn-checkout-cancel">Batal</button>
+          <button
+            class="kasir-btn-save glass-btn btn-primary"
+            id="kasir-btn-checkout-save"
+          >
+            Proses Pembayaran
+          </button>
         </div>
       </div>
-
-      <div class="kasir-checkout-footer">
-        <button class="kasir-btn-cancel glass-btn" id="kasir-btn-checkout-cancel">Cancel</button>
-        <button
-          class="kasir-btn-save glass-btn btn-primary"
-          id="kasir-btn-checkout-save"
-        >
-          Konfirmasi Pembayaran
-        </button>
-      </div>
-    </section>
+    </div>
 
     <!-- ==================== MODAL RESIT (mirip barbershop printReceipt) ==================== -->
     <div class="kasir-receipt-modal" id="kasir-receipt-modal" style="display: none;">
@@ -195,6 +196,10 @@ export function createKasirPage(): HTMLElement {
   const categoryScroll = el.querySelector('.kasir-category-scroll') as HTMLElement;
   const cartItemsContainer = el.querySelector('#kasir-cart-items') as HTMLElement;
   const cartTotalValue = el.querySelector('#kasir-cart-total-value') as HTMLElement;
+  const checkoutModal = el.querySelector('#kasir-checkout-modal') as HTMLElement;
+  const checkoutBackdrop = el.querySelector('#kasir-checkout-backdrop') as HTMLElement;
+  const checkoutDialog = el.querySelector('#kasir-checkout-dialog') as HTMLElement;
+  const checkoutItems = el.querySelector('#kasir-checkout-items') as HTMLElement;
   const checkoutTotal = el.querySelector('#kasir-checkout-total') as HTMLElement;
   const checkoutOrderType = el.querySelector('#kasir-checkout-order-type') as HTMLElement;
   const cashReceivedInput = el.querySelector('#kasir-cash-received') as HTMLInputElement;
@@ -207,58 +212,7 @@ export function createKasirPage(): HTMLElement {
   const receiptDone = el.querySelector('#kasir-receipt-done') as HTMLElement;
   const invoiceContainer = el.querySelector('#kasir-invoice-container') as HTMLElement;
 
-  // Nav buttons
-  const navBtns = el.querySelectorAll('.kasir-nav-btn');
-  const views = el.querySelectorAll('.kasir-view');
-
-  // ==================== VIEW SWITCHING (mirip barbershop switchView) ====================
-  function switchView(viewName: 'menu' | 'cart' | 'checkout'): void {
-    currentView = viewName;
-
-    // Update nav active state
-    navBtns.forEach((btn) => {
-      const b = btn as HTMLElement;
-      if (b.dataset.view === viewName) {
-        b.classList.add('kasir-nav-active');
-      } else {
-        b.classList.remove('kasir-nav-active');
-      }
-    });
-
-    // Show/hide views
-    views.forEach((view) => {
-      const v = view as HTMLElement;
-      if (v.id === `kasir-view-${viewName}`) {
-        v.style.display = 'block';
-        v.classList.add('kasir-view-active');
-      } else {
-        v.style.display = 'none';
-        v.classList.remove('kasir-view-active');
-      }
-    });
-
-    // Render data based on view
-    if (viewName === 'menu') {
-      renderMenu();
-    } else if (viewName === 'cart') {
-      renderCart();
-    } else if (viewName === 'checkout') {
-      renderCheckout();
-    }
-  }
-
-  // Nav button click handlers
-  navBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const b = btn as HTMLElement;
-      const viewName = b.dataset.view as 'menu' | 'cart' | 'checkout';
-      if (viewName) {
-        switchView(viewName);
-      }
-    });
-  });
-
-  // ==================== CART STATE & DISPLAY (mirip barbershop addToCart / updateCartDisplay) ====================
+  // ==================== STATE & DISPLAY (mirip barbershop addToCart / updateCartDisplay) ====================
   function getTotal(): number {
     return cartItems.reduce((sum, item) => sum + item.subtotal, 0);
   }
@@ -280,30 +234,12 @@ export function createKasirPage(): HTMLElement {
       });
     }
     updateCartDisplay();
-    // Kembali ke view menu setelah menambahkan (opsional, bisa diubah)
-    if (currentView !== 'menu') {
-      switchView('menu');
-    }
   }
 
   function updateCartDisplay(): void {
     const total = getTotal();
     const count = getItemCount();
     if (cartTotalValue) cartTotalValue.textContent = `Rp ${total.toLocaleString('id-ID')}`;
-    // Update nav badge
-    navBtns.forEach((btn) => {
-      const b = btn as HTMLElement;
-      if (b.dataset.view === 'cart') {
-        const existingBadge = btn.querySelector('.kasir-cart-badge');
-        if (existingBadge) existingBadge.textContent = count.toString();
-        else {
-          const badge = document.createElement('span');
-          badge.className = 'kasir-cart-badge';
-          badge.textContent = count.toString();
-          btn.appendChild(badge);
-        }
-      }
-    });
   }
 
   function renderCart(): void {
@@ -356,6 +292,7 @@ export function createKasirPage(): HTMLElement {
           item.quantity += 1;
           item.subtotal = item.menuItem.price * item.quantity;
           renderCart();
+          updateCartDisplay();
         }
       });
     });
@@ -371,6 +308,7 @@ export function createKasirPage(): HTMLElement {
             item.subtotal = item.menuItem.price * item.quantity;
           }
           renderCart();
+          updateCartDisplay();
         }
       });
     });
@@ -379,6 +317,7 @@ export function createKasirPage(): HTMLElement {
         const id = btn.getAttribute('data-id')!;
         cartItems = cartItems.filter((i) => i.menuItem.id !== id);
         renderCart();
+        updateCartDisplay();
       });
     });
 
@@ -389,6 +328,7 @@ export function createKasirPage(): HTMLElement {
         if (hasItems) {
           cartItems = [];
           renderCart();
+          updateCartDisplay();
         }
       });
     }
@@ -396,7 +336,7 @@ export function createKasirPage(): HTMLElement {
     if (checkoutBtn) {
       checkoutBtn.addEventListener('click', () => {
         if (hasItems) {
-          switchView('checkout');
+          openCheckoutModal();
         }
       });
     }
@@ -483,31 +423,50 @@ export function createKasirPage(): HTMLElement {
     renderMenu();
   });
 
-  // ==================== CHECKOUT RENDERING ====================
-  function renderCheckout(): void {
+  // ==================== CHECKOUT MODAL ====================
+  function openCheckoutModal(): void {
+    if (cartItems.length === 0) return;
+    renderCheckoutItems();
+    checkoutModal.style.display = 'flex';
+    checkoutBackdrop.style.display = 'block';
+    checkoutDialog.style.display = 'block';
+    renderCheckoutPayment();
+  }
+
+  function closeCheckoutModal(): void {
+    checkoutModal.style.display = 'none';
+    checkoutBackdrop.style.display = 'none';
+    checkoutDialog.style.display = 'none';
+  }
+
+  function renderCheckoutItems(): void {
+    const total = getTotal();
+    if (checkoutTotal) checkoutTotal.textContent = `Rp ${total.toLocaleString('id-ID')}`;
+    if (checkoutOrderType) checkoutOrderType.textContent = orderType === 'dine-in' ? 'Makan di Sini' : 'Take Away';
+
+    if (checkoutItems) {
+      checkoutItems.innerHTML = cartItems.map((item) => `
+        <div class="kasir-checkout-item">
+          <span class="kasir-checkout-item-name">${item.menuItem.name}</span>
+          <span class="kasir-checkout-item-qty">×${item.quantity}</span>
+          <span class="kasir-checkout-item-price">Rp ${item.subtotal.toLocaleString('id-ID')}</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  function renderCheckoutPayment(): void {
     const total = getTotal();
     const isCash = selectedPaymentMethod === 'cash';
 
-    if (checkoutTotal) checkoutTotal.textContent = `Rp ${total.toLocaleString('id-ID')}`;
-    if (checkoutOrderType) checkoutOrderType.textContent = orderType === 'dine-in' ? 'Makan di Sini' : 'Take Away';
-    if (cashHintTotal) cashHintTotal.textContent = total.toLocaleString('id-ID');
-
-    // Show/hide cash section
     const cashSection = el.querySelector('.kasir-cash-section') as HTMLElement | null;
     const nonCashSection = el.querySelector('.kasir-non-cash-section') as HTMLElement | null;
     const nonCashMethod = el.querySelector('#kasir-non-cash-method') as HTMLElement;
 
-    if (cashSection) {
-      cashSection.style.display = isCash ? 'block' : 'none';
-    }
-    if (nonCashSection) {
-      nonCashSection.style.display = isCash ? 'none' : 'block';
-    }
-    if (nonCashMethod) {
-      nonCashMethod.textContent = selectedPaymentMethod === 'qris' ? 'QRIS' : 'Transfer Bank';
-    }
+    if (cashSection) cashSection.style.display = isCash ? 'block' : 'none';
+    if (nonCashSection) nonCashSection.style.display = isCash ? 'none' : 'block';
+    if (nonCashMethod) nonCashMethod.textContent = selectedPaymentMethod === 'qris' ? 'QRIS' : 'Transfer Bank';
 
-    // Update save button state
     const saveBtn = el.querySelector('#kasir-btn-checkout-save') as HTMLButtonElement;
     if (saveBtn) {
       if (isCash) {
@@ -525,7 +484,6 @@ export function createKasirPage(): HTMLElement {
       selectedPaymentMethod = method;
       cashReceived = undefined;
 
-      // Update UI
       el.querySelectorAll('.kasir-payment-option').forEach((o) => {
         o.classList.toggle('kasir-payment-selected', o === option);
       });
@@ -535,7 +493,7 @@ export function createKasirPage(): HTMLElement {
       const cashInput = el.querySelector('#kasir-cash-received') as HTMLInputElement;
       if (cashInput) cashInput.value = '';
 
-      renderCheckout();
+      renderCheckoutPayment();
     });
   });
 
@@ -554,13 +512,18 @@ export function createKasirPage(): HTMLElement {
         cashFeedback.innerHTML = '';
       }
     }
-    renderCheckout();
+    renderCheckoutPayment();
   });
 
   // Checkout cancel
   const checkoutCancel = el.querySelector('#kasir-btn-checkout-cancel') as HTMLElement;
   checkoutCancel.addEventListener('click', () => {
-    switchView('cart');
+    closeCheckoutModal();
+  });
+
+  // Backdrop click to close
+  checkoutBackdrop.addEventListener('click', () => {
+    closeCheckoutModal();
   });
 
   // ==================== COMPLETE TRANSACTION (mirip barbershop completeTransaction) ====================
@@ -614,13 +577,14 @@ export function createKasirPage(): HTMLElement {
       // Clear cart
       cartItems = [];
       updateCartDisplay();
+      renderCart();
 
-      // Kembali ke view menu
-      switchView('menu');
+      // Close checkout modal
+      closeCheckoutModal();
 
     } catch (error) {
       checkoutSave.disabled = false;
-      checkoutSave.textContent = 'Konfirmasi Pembayaran';
+      checkoutSave.textContent = 'Proses Pembayaran';
       alert(error instanceof Error ? error.message : 'Gagal menyimpan transaksi');
     }
   });
@@ -628,19 +592,12 @@ export function createKasirPage(): HTMLElement {
   // ==================== PRINT RECEIPT (mirip barbershop printReceipt) ====================
   function printReceipt(transaction: any): void {
     const total = getTotal(); // cartItems sudah dikosongkan, gunakan dari transaction
-    const itemsHtml = cartItems.length > 0
-      ? cartItems.map((it) => `
-        <div style="display: flex; justify-content: space-between; margin: 0.5rem 0;">
-          <span>${it.menuItem.name} x${it.quantity}</span>
-          <span>Rp ${(it.menuItem.price * it.quantity).toLocaleString('id-ID')}</span>
-        </div>
-      `).join('')
-      : (transaction.items || []).map((it: any) => `
-        <div style="display: flex; justify-content: space-between; margin: 0.5rem 0;">
-          <span>${it.name} x${it.quantity}</span>
-          <span>Rp ${(it.price * it.quantity).toLocaleString('id-ID')}</span>
-        </div>
-      `).join('');
+    const itemsHtml = (transaction.items || []).map((it: any) => `
+      <div style="display: flex; justify-content: space-between; margin: 0.5rem 0;">
+        <span>${it.name} x${it.quantity}</span>
+        <span>Rp ${(it.price * it.quantity).toLocaleString('id-ID')}</span>
+      </div>
+    `).join('');
 
     const receiptHtml = `
       <h3>Resit Transaksi #${transaction.id}</h3>
@@ -680,7 +637,6 @@ export function createKasirPage(): HTMLElement {
   });
   receiptDone.addEventListener('click', () => {
     receiptModal.style.display = 'none';
-    // Show invoice after receipt
     if (lastTransaction) {
       showInvoice(lastTransaction);
     }
@@ -711,6 +667,7 @@ export function createKasirPage(): HTMLElement {
   // ==================== INITIAL RENDER ====================
   renderCategories();
   renderMenu();
+  renderCart();
   updateCartDisplay();
 
   return el;

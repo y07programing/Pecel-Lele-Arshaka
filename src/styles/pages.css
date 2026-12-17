@@ -337,8 +337,7 @@ html, body, #app {
   gap: var(--space-3);
   flex: 1 1 auto;
   min-height: 0;
-  height: 100%;
-  overflow: hidden;
+  min-height: 400px;
   align-items: stretch;
 }
 
@@ -472,6 +471,8 @@ html, body, #app {
   border-radius: var(--radius-lg);
   transition: all var(--transition-fast);
   min-width: 0;
+  min-height: 200px;
+  height: 100%;
 }
 
 .kasir-menu-card:hover {
@@ -540,6 +541,155 @@ html, body, #app {
   overflow: hidden;
 }
 
+/* Cart section (kanan) - baru */
+.kasir-cart-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.kasir-cart-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.kasir-cart-subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.kasir-cart-items-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-3);
+  overscroll-behavior: contain;
+}
+
+.kasir-cart-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.kasir-cart-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2);
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.kasir-cart-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.kasir-cart-item-name {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.kasir-cart-item-price {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.kasir-cart-item-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.kasir-cart-item-qty {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  min-width: 20px;
+  text-align: center;
+}
+
+.kasir-cart-item-subtotal {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.kasir-cart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.kasir-cart-empty-icon {
+  font-size: var(--font-size-4xl);
+  margin-bottom: var(--space-2);
+}
+
+.kasir-cart-empty-text {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-1) 0;
+}
+
+.kasir-cart-empty-hint {
+  font-size: var(--font-size-xs);
+  margin: 0;
+}
+
+.kasir-cart-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.kasir-cart-summary {
+  margin-bottom: var(--space-2);
+}
+
+.kasir-cart-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.kasir-cart-total-label {
+  color: var(--color-text-secondary);
+}
+
+.kasir-cart-total-value {
+  color: var(--color-text-primary);
+}
+
+.kasir-cart-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.kasir-cart-footer-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
 /* Overlay checkout */
 .kasir-checkout-overlay {
   position: fixed;
@@ -567,6 +717,231 @@ html, body, #app {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+}
+
+/* Checkout modal (pop-up di atas halaman) */
+.kasir-checkout-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+.kasir-checkout-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: var(--z-modal);
+}
+
+.kasir-checkout-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.kasir-checkout-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.kasir-checkout-subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.kasir-checkout-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4);
+  overscroll-behavior: contain;
+}
+
+.kasir-checkout-section {
+  margin-bottom: var(--space-4);
+  flex-shrink: 0;
+}
+
+.kasir-checkout-section-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-2) 0;
+}
+
+.kasir-checkout-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.kasir-checkout-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2);
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.kasir-checkout-item-name {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.kasir-checkout-item-qty {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.kasir-checkout-item-price {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.kasir-checkout-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-1) 0;
+  font-size: var(--font-size-sm);
+}
+
+.kasir-checkout-row-label {
+  color: var(--color-text-secondary);
+}
+
+.kasir-checkout-row-value {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.kasir-checkout-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+/* Payment options */
+.kasir-payment-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.kasir-payment-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.kasir-payment-option:hover {
+  border-color: var(--color-border-focus);
+}
+
+.kasir-payment-option.kasir-payment-selected {
+  background-color: var(--color-accent-bg);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.kasir-payment-option-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+/* Cash input section */
+.kasir-cash-input-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.kasir-cash-input-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.kasir-cash-input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-family: inherit;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-sizing: border-box;
+}
+
+.kasir-cash-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.kasir-cash-error {
+  font-size: var(--font-size-xs);
+  color: var(--color-error);
+}
+
+.kasir-cash-change {
+  font-size: var(--font-size-xs);
+  color: var(--color-success);
+}
+
+/* Non-cash section */
+.kasir-payment-status-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.kasir-payment-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-radius: var(--radius-full);
+}
+
+.kasir-payment-status-text {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 0;
 }
 
 .kasir-invoice-container {
