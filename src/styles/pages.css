@@ -314,7 +314,8 @@ html, body, #app {
   flex: 1;
 }
 
-/* Layout utama: Grid dengan menu di kiri, keranjang di kanan */
+/* ==================== HALAMAN KASIR - 3 KOLOM ==================== */
+
 .kasir-page {
   max-width: 100%;
   width: 100%;
@@ -331,18 +332,154 @@ html, body, #app {
   padding: var(--space-3);
 }
 
-.kasir-layout {
+/* Page header */
+.kasir-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  flex-shrink: 0;
+}
+
+.kasir-page-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.kasir-page-subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* Main 3-column layout */
+.kasir-main-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 38%);
+  grid-template-columns: 260px minmax(0, 1fr) minmax(320px, 38%);
   gap: var(--space-3);
   flex: 1 1 auto;
   min-height: 0;
-  min-height: 400px;
+  height: calc(100vh - var(--space-6));
   align-items: stretch;
 }
 
-/* Area Menu (kiri) */
-.kasir-menu-section {
+/* ==================== SIDEBAR KIRI ==================== */
+
+.kasir-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  max-width: 260px;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.kasir-sidebar-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+  background: linear-gradient(180deg, var(--color-bg-panel), var(--color-bg-surface));
+}
+
+.kasir-sidebar-logo {
+  font-size: var(--font-size-3xl);
+}
+
+.kasir-sidebar-name {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.kasir-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.kasir-sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  background-color: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-align: left;
+  width: 100%;
+}
+
+.kasir-sidebar-nav-item:hover {
+  background-color: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.kasir-sidebar-nav-item.active {
+  background-color: var(--color-accent-bg);
+  color: var(--color-accent);
+}
+
+.kasir-sidebar-nav-icon {
+  font-size: var(--font-size-base);
+  width: 20px;
+  text-align: center;
+}
+
+.kasir-sidebar-footer {
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.kasir-sidebar-btn-shift {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.kasir-sidebar-btn-shift:hover {
+  background-color: var(--color-bg-hover);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-focus);
+}
+
+.kasir-sidebar-shift-icon {
+  font-size: var(--font-size-base);
+}
+
+/* ==================== AREA PRODUK TENGAH ==================== */
+
+.kasir-products-area {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -350,17 +487,57 @@ html, body, #app {
   overflow: hidden;
 }
 
-.kasir-menu-header {
+.kasir-products-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
-.kasir-menu-title {
+.kasir-products-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.kasir-products-title {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.kasir-products-subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.kasir-products-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.kasir-btn-order-type {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.kasir-btn-order-type:hover {
+  border-color: var(--color-border-focus);
   color: var(--color-text-primary);
 }
 
@@ -368,11 +545,12 @@ html, body, #app {
 .kasir-search-bar {
   flex-shrink: 0;
   margin-bottom: var(--space-3);
+  padding: 0 var(--space-3);
 }
 
 .kasir-search-input {
   width: 100%;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-sm);
   font-family: inherit;
   color: var(--color-text-primary);
@@ -392,6 +570,7 @@ html, body, #app {
 .kasir-category-bar {
   flex-shrink: 0;
   margin-bottom: var(--space-3);
+  padding: 0 var(--space-3);
 }
 
 .kasir-category-scroll {
@@ -453,11 +632,12 @@ html, body, #app {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  padding: 0 var(--space-3) var(--space-3) var(--space-3);
 }
 
 .kasir-menu-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--space-3);
   padding-bottom: var(--space-4);
 }
@@ -471,7 +651,7 @@ html, body, #app {
   border-radius: var(--radius-lg);
   transition: all var(--transition-fast);
   min-width: 0;
-  min-height: 200px;
+  min-height: 220px;
   height: 100%;
 }
 
@@ -524,26 +704,22 @@ html, body, #app {
   background-color: var(--color-accent-hover);
 }
 
-/* Panel Keranjang (kanan) */
-.kasir-cart-section {
+/* ==================== PANEL PESANAN KANAN ==================== */
+
+.kasir-order-panel {
   display: flex;
   flex-direction: column;
-  min-width: 300px;
+  min-width: 320px;
+  max-width: 420px;
   min-height: 0;
   height: 100%;
   overflow: hidden;
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
-.kasir-cart-panel {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* Cart section (kanan) - baru */
-.kasir-cart-header {
+.kasir-order-header {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -552,20 +728,20 @@ html, body, #app {
   flex-shrink: 0;
 }
 
-.kasir-cart-title {
+.kasir-order-title {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
 }
 
-.kasir-cart-subtitle {
+.kasir-order-subtitle {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   margin: 0;
 }
 
-.kasir-cart-items-scroll {
+.kasir-order-items-scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -573,46 +749,46 @@ html, body, #app {
   overscroll-behavior: contain;
 }
 
-.kasir-cart-items-list {
+.kasir-order-items-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.kasir-cart-item {
+.kasir-order-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: var(--space-2);
-  background-color: var(--color-bg-panel);
+  background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
-.kasir-cart-item-info {
+.kasir-order-item-info {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-.kasir-cart-item-name {
+.kasir-order-item-name {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
 
-.kasir-cart-item-price {
+.kasir-order-item-price {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
-.kasir-cart-item-controls {
+.kasir-order-item-controls {
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
 
-.kasir-cart-item-qty {
+.kasir-order-item-qty {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
@@ -620,13 +796,36 @@ html, body, #app {
   text-align: center;
 }
 
-.kasir-cart-item-subtotal {
+.kasir-order-item-subtotal {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
 
-.kasir-cart-empty {
+.kasir-order-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.kasir-order-btn:hover {
+  border-color: var(--color-border-focus);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-hover);
+}
+
+.kasir-order-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -636,250 +835,68 @@ html, body, #app {
   color: var(--color-text-muted);
 }
 
-.kasir-cart-empty-icon {
+.kasir-order-empty-icon {
   font-size: var(--font-size-4xl);
   margin-bottom: var(--space-2);
 }
 
-.kasir-cart-empty-text {
+.kasir-order-empty-text {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0 0 var(--space-1) 0;
 }
 
-.kasir-cart-empty-hint {
+.kasir-order-empty-hint {
   font-size: var(--font-size-xs);
   margin: 0;
 }
 
-.kasir-cart-footer {
+/* Order summary - sticky bottom */
+.kasir-order-summary {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
   border-top: 1px solid var(--color-border);
   flex-shrink: 0;
+  background-color: var(--color-bg-panel);
+}
+
+.kasir-order-summary.sticky {
   position: sticky;
   bottom: 0;
-  background-color: var(--color-bg-panel);
-  z-index: 10;
 }
 
-.kasir-cart-summary {
-  margin-bottom: var(--space-2);
-}
-
-.kasir-cart-total-row {
+.kasir-order-summary-row {
   display: flex;
   justify-content: space-between;
+  font-size: var(--font-size-sm);
+}
+
+.kasir-order-summary-label {
+  color: var(--color-text-secondary);
+}
+
+.kasir-order-summary-value {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.kasir-order-summary-total {
   font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-}
-
-.kasir-cart-total-label {
-  color: var(--color-text-secondary);
-}
-
-.kasir-cart-total-value {
-  color: var(--color-text-primary);
-}
-
-.kasir-cart-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.kasir-cart-footer-actions {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.kasir-btn-clear {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  background-color: var(--color-bg-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.kasir-btn-clear:hover {
-  border-color: var(--color-border-focus);
-  color: var(--color-text-primary);
-  background-color: var(--color-bg-hover);
-}
-
-.kasir-btn-clear:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Overlay checkout */
-.kasir-checkout-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-modal);
-  padding: var(--space-4);
-  overflow-y: auto;
-}
-
-.kasir-checkout-dialog {
-  background-color: var(--color-bg-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-  width: 100%;
-  max-width: 520px;
-  max-height: 95vh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Checkout modal (pop-up di atas halaman) */
-.kasir-checkout-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: var(--z-modal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-  overflow-y: auto;
-}
-
-.kasir-checkout-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: var(--z-modal);
-}
-
-.kasir-checkout-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
-}
-
-.kasir-checkout-title {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.kasir-checkout-subtitle {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-  margin: 0;
-}
-
-.kasir-checkout-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: var(--space-4);
-  overscroll-behavior: contain;
-}
-
-.kasir-checkout-section {
-  margin-bottom: var(--space-4);
-  flex-shrink: 0;
-}
-
-.kasir-checkout-section-title {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  margin: 0 0 var(--space-2) 0;
-}
-
-.kasir-checkout-items {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.kasir-checkout-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-2);
-  background-color: var(--color-bg-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.kasir-checkout-item-name {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-primary);
-}
-
-.kasir-checkout-item-qty {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-.kasir-checkout-item-price {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-}
-
-.kasir-checkout-row {
-  display: flex;
-  justify-content: space-between;
-  padding: var(--space-1) 0;
-  font-size: var(--font-size-sm);
-}
-
-.kasir-checkout-row-label {
-  color: var(--color-text-secondary);
-}
-
-.kasir-checkout-row-value {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
-}
-
-.kasir-checkout-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-accent);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
-  flex-shrink: 0;
+  margin-top: var(--space-1);
 }
 
-/* Payment options */
-.kasir-payment-options {
+.kasir-order-payment-methods {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .kasir-payment-option {
@@ -907,6 +924,171 @@ html, body, #app {
 .kasir-payment-option-label {
   font-size: var(--font-size-sm);
   color: var(--color-text-primary);
+}
+
+.kasir-btn-pay {
+  width: 100%;
+  padding: var(--space-3);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  background-color: var(--color-accent);
+  color: var(--color-text-inverse);
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  margin-top: var(--space-2);
+}
+
+.kasir-btn-pay:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.kasir-btn-pay:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+/* ==================== MODAL PEMBAYARAN ==================== */
+
+.kasir-payment-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+.kasir-payment-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: var(--z-modal);
+}
+
+.kasir-payment-dialog {
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 520px;
+  max-height: 95vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.kasir-payment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.kasir-payment-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.kasir-payment-subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.kasir-payment-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4);
+  overscroll-behavior: contain;
+}
+
+.kasir-payment-section {
+  margin-bottom: var(--space-4);
+  flex-shrink: 0;
+}
+
+.kasir-payment-section-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-2) 0;
+}
+
+.kasir-payment-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.kasir-payment-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2);
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.kasir-payment-item-name {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.kasir-payment-item-qty {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.kasir-payment-item-price {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.kasir-payment-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-1) 0;
+  font-size: var(--font-size-sm);
+}
+
+.kasir-payment-row-label {
+  color: var(--color-text-secondary);
+}
+
+.kasir-payment-row-value {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.kasir-payment-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  flex-shrink: 0;
 }
 
 /* Cash input section */
@@ -980,8 +1162,46 @@ html, body, #app {
   padding: var(--space-4);
 }
 
-/* Checkout step header */
-.checkout-step-header {
+/* ==================== MODAL RESIT ==================== */
+
+.kasir-receipt-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+.kasir-receipt-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: var(--z-modal);
+}
+
+.kasir-receipt-dialog {
+  background-color: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 400px;
+  max-height: 90vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.kasir-receipt-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -990,405 +1210,68 @@ html, body, #app {
   flex-shrink: 0;
 }
 
-.checkout-step-back {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  background-color: var(--color-bg-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.checkout-step-back:hover {
-  border-color: var(--color-border-focus);
-  color: var(--color-text-primary);
-}
-
-.checkout-step-title {
+.kasir-receipt-header h3 {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
 }
 
-/* Checkout step body */
-.checkout-step-body {
+.kasir-receipt-close {
+  background: transparent;
+  border: none;
+  font-size: var(--font-size-xl);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  padding: var(--space-1);
+  line-height: 1;
+}
+
+.kasir-receipt-close:hover {
+  color: var(--color-text-primary);
+}
+
+.kasir-receipt-content {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-4);
   overscroll-behavior: contain;
 }
 
-.checkout-items-scroll {
+.kasir-receipt-footer {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.checkout-section {
-  flex-shrink: 0;
-}
-
-.checkout-section:last-child {
-  margin-bottom: 0;
-}
-
-.checkout-section-title {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  margin-bottom: var(--space-2);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.checkout-items {
-  display: flex;
-  flex-direction: column;
+  justify-content: flex-end;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.checkout-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-2);
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.checkout-item-name {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
-}
-
-.checkout-item-qty {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.checkout-item-price {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-}
-
-.checkout-divider {
-  height: 1px;
-  background-color: var(--color-border);
-  margin: var(--space-3) 0;
-}
-
-.checkout-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-1) 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-primary);
-}
-
-.checkout-row.total {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-accent);
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-3);
-  margin-top: var(--space-2);
-}
-
-.checkout-row-label {
-  color: var(--color-text-secondary);
-}
-
-/* Jenis pesanan */
-.order-type-options {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.order-type-option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  background-color: var(--color-bg-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.order-type-option:hover {
-  border-color: var(--color-border-focus);
-  color: var(--color-text-primary);
-}
-
-.order-type-option.selected {
-  background-color: var(--color-accent-bg);
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.order-type-option input {
-  display: none;
-}
-
-/* Metode pembayaran */
-.payment-method-options {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.payment-option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  background-color: var(--color-bg-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.payment-option:hover {
-  border-color: var(--color-border-focus);
-  color: var(--color-text-primary);
-}
-
-.payment-option.selected {
-  background-color: var(--color-accent-bg);
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.payment-option input {
-  display: none;
-}
-
-/* Input tunai */
-.cash-input-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.cash-input-label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
-}
-
-.cash-hint {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
-.cash-error {
-  font-size: var(--font-size-xs);
-  color: var(--color-error);
-}
-
-.cash-change {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-success);
-}
-
-/* Status pembayaran */
-.payment-status-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  background-color: var(--color-info-bg);
-  border: 1px solid var(--color-info);
-  border-radius: var(--radius-md);
-}
-
-.payment-status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-}
-
-.payment-status-badge.status-pending {
-  background-color: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.payment-status-text {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-/* Checkout step footer - tombol selalu terlihat */
-.checkout-step-footer {
-  display: flex;
-  gap: var(--space-3);
   padding: var(--space-4);
   border-top: 1px solid var(--color-border);
-  background-color: var(--color-bg-panel);
   flex-shrink: 0;
 }
 
-.checkout-step-footer .glass-btn {
-  flex: 1;
-}
+/* ==================== RESPONSIVE ==================== */
 
-.checkout-step-footer .btn-primary {
-  background-color: var(--color-accent);
-  color: var(--color-text-inverse);
-}
-
-.checkout-step-footer .btn-primary:hover:not(:disabled) {
-  background-color: var(--color-accent-hover);
-}
-
-/* Responsive: Tablet */
+/* Tablet */
 @media (max-width: 1023px) {
-  .kasir-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 35%);
-    gap: var(--space-4);
+  .kasir-main-layout {
+    grid-template-columns: 240px minmax(0, 1fr) minmax(280px, 35%);
+    gap: var(--space-3);
+  }
+
+  .kasir-sidebar {
+    min-width: 240px;
+    max-width: 240px;
+  }
+
+  .kasir-order-panel {
+    min-width: 280px;
+    max-width: 360px;
   }
 }
 
-/* Mobile cart bar and drawer */
-.kasir-mobile-cart-bar {
-  display: none;
-  position: fixed;
-  bottom: 80px;
-  left: var(--space-3);
-  right: var(--space-3);
-  background: var(--color-bg-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-3);
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  z-index: var(--z-sticky);
-  box-shadow: var(--shadow-lg);
-}
-
-.kasir-mobile-cart-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.kasir-mobile-cart-count {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-}
-
-.kasir-mobile-cart-total {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-}
-
-.kasir-mobile-cart-btn {
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-accent);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: var(--radius-md);
-  font-weight: var(--font-weight-medium);
-}
-
-.kasir-mobile-cart-drawer {
-  display: none;
-}
-
-.kasir-mobile-cart-drawer.open {
-  display: block;
-}
-
-.kasir-mobile-cart-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  z-index: var(--z-modal);
-}
-
-.kasir-mobile-cart-sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-height: 85vh;
-  background: var(--color-bg-panel);
-  border-top-left-radius: var(--radius-xl);
-  border-top-right-radius: var(--radius-xl);
-  z-index: calc(var(--z-modal) + 1);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.kasir-mobile-cart-sheet-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.kasir-mobile-cart-sheet-header h3 {
-  margin: 0;
-  font-size: var(--font-size-lg);
-}
-
-.kasir-mobile-cart-close {
-  background: transparent;
-  border: none;
-  font-size: var(--font-size-xl);
-  color: var(--color-text-primary);
-}
-
-.kasir-mobile-cart-sheet-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.kasir-mobile-cart-sheet-body .cart-items-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.kasir-mobile-cart-sheet-body .cart-footer {
-  flex-shrink: 0;
-}
-
-/* Responsive: HP - satu kolom */
+/* Mobile - single column with drawer */
 @media (max-width: 767px) {
   .app-main:has(.kasir-page) {
     padding: var(--space-2);
-    padding-bottom: 140px;
+    padding-bottom: 100px;
     overflow-y: auto;
   }
 
@@ -1396,14 +1279,37 @@ html, body, #app {
     height: auto;
   }
 
-  .kasir-layout {
+  .kasir-main-layout {
     grid-template-columns: 1fr;
     gap: var(--space-3);
     height: auto;
     overflow: visible;
   }
 
-  .kasir-menu-section {
+  .kasir-sidebar {
+    min-width: auto;
+    max-width: none;
+    height: auto;
+    max-height: 200px;
+    overflow: hidden;
+  }
+
+  .kasir-sidebar-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: var(--space-2);
+  }
+
+  .kasir-sidebar-nav-item {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .kasir-sidebar-footer {
+    display: none;
+  }
+
+  .kasir-products-area {
     min-height: 0;
     overflow: visible;
   }
@@ -1411,17 +1317,14 @@ html, body, #app {
   .kasir-menu-grid-scroll {
     overflow: visible;
     max-height: none;
+    padding-bottom: var(--space-3);
   }
 
-  .kasir-cart-section {
+  .kasir-order-panel {
     display: none;
   }
 
-  .kasir-mobile-cart-bar {
-    display: flex;
-  }
-
-  .kasir-checkout-dialog {
+  .kasir-payment-dialog {
     max-height: 90vh;
     margin: var(--space-3);
     border-radius: var(--radius-lg);
@@ -1432,9 +1335,8 @@ html, body, #app {
   }
 }
 
-/* Responsive: HP sangat kecil */
 @media (max-width: 480px) {
-  .kasir-layout {
+  .kasir-main-layout {
     gap: var(--space-2);
   }
 
@@ -1442,24 +1344,18 @@ html, body, #app {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 
-  .kasir-checkout-dialog {
+  .kasir-payment-dialog {
     max-width: 100%;
     margin: var(--space-2);
     max-height: 95vh;
   }
 
-  .checkout-step-footer {
+  .kasir-payment-footer {
     flex-direction: column-reverse;
   }
 
-  .checkout-step-footer .glass-btn {
+  .kasir-payment-footer .glass-btn {
     width: 100%;
-  }
-
-  .kasir-mobile-cart-bar {
-    bottom: 70px;
-    left: var(--space-2);
-    right: var(--space-2);
   }
 }
 
