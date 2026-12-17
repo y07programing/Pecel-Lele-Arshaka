@@ -21,12 +21,12 @@ export function createKasirPage(): HTMLElement {
 
   // ==================== DOM ELEMENTS ====================
   el.innerHTML = `
-    <div class="page-header" style="margin-bottom: var(--space-3);">
+    <div class="page-header" style="margin-bottom: var(--space-2);">
       <h1 class="page-title" style="font-size: var(--font-size-xl); margin-bottom: var(--space-1);">Kasir</h1>
       <p class="page-subtitle" style="font-size: var(--font-size-xs);">Proses transaksi pelanggan Pecel Lele Arshaka</p>
     </div>
 
-    <div class="kasir-warning" style="padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); font-size: var(--font-size-xs);">
+    <div class="kasir-warning" style="padding: var(--space-1) var(--space-3); margin-bottom: var(--space-2); font-size: var(--font-size-xs);">
       <span class="kasir-warning-icon">⚠️</span>
       <span class="kasir-warning-text">
         Menu dan harga diambil dari halaman <strong>Menu</strong>. Pastikan sudah benar sebelum bertransaksi.
