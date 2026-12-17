@@ -139,8 +139,13 @@ export function createCart(
 
   return {
     render: (newItems: CartItem[]) => {
+      // Salin newItems sebelum mengosongkan items, karena newItems
+      // bisa merujuk ke array yang sama dengan items (cartItems di Kasir.ts).
+      // Tanpa salinan, items.length = 0 akan mengosongkan newItems juga,
+      // sehingga push(...newItems) tidak menambahkan apa-apa.
+      const itemsCopy = [...newItems];
       items.length = 0;
-      items.push(...newItems);
+      items.push(...itemsCopy);
       render(items);
     },
     getTotal,

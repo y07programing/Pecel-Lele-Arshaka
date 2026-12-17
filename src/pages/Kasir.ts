@@ -34,42 +34,41 @@ export function createKasirPage(): HTMLElement {
       </span>
     </div>
 
-    <div class="kasir-layout">
-      <!-- Area Menu (kiri) -->
-      <div class="kasir-menu-section">
-        <div class="kasir-menu-header">
-          <h2 class="kasir-menu-title">Daftar Menu</h2>
-        </div>
+    <!-- ==================== AREA MENU (TERPISAR DARI KERANJANG) ==================== -->
+    <section class="kasir-menu-section" aria-label="Daftar Menu">
+      <div class="kasir-menu-header">
+        <h2 class="kasir-menu-title">Daftar Menu</h2>
+        <p class="kasir-menu-subtitle">Pilih item untuk ditambahkan ke keranjang</p>
+      </div>
 
-        <!-- Pencarian -->
-        <div class="kasir-search-bar">
-          <input
-            type="text"
-            id="kasir-search-input"
-            class="kasir-search-input glass-input"
-            placeholder="Cari menu..."
-            autocomplete="off"
-          />
-        </div>
+      <!-- Pencarian -->
+      <div class="kasir-search-bar">
+        <input
+          type="text"
+          id="kasir-search-input"
+          class="kasir-search-input glass-input"
+          placeholder="Cari menu..."
+          autocomplete="off"
+        />
+      </div>
 
-        <!-- Kategori horizontal -->
-        <div class="kasir-category-bar">
-          <div class="kasir-category-scroll">
-            <!-- Kategori diisi oleh JavaScript -->
-          </div>
-        </div>
-
-        <!-- Daftar menu dengan scroll -->
-        <div class="kasir-menu-grid-scroll">
-          <div class="kasir-menu-grid" id="kasir-menu-grid"></div>
+      <!-- Kategori horizontal -->
+      <div class="kasir-category-bar">
+        <div class="kasir-category-scroll">
+          <!-- Kategori diisi oleh JavaScript -->
         </div>
       </div>
 
-      <!-- Panel Keranjang (kanan) -->
-      <div class="kasir-cart-section">
-        <div class="kasir-cart-panel glass-panel" id="kasir-cart-container"></div>
+      <!-- Daftar menu dengan scroll -->
+      <div class="kasir-menu-grid-scroll">
+        <div class="kasir-menu-grid" id="kasir-menu-grid"></div>
       </div>
-    </div>
+    </section>
+
+    <!-- ==================== PANEL KERANJANG (TERPISAR DARI MENU) ==================== -->
+    <section class="kasir-cart-section" aria-label="Keranjang Belanja">
+      <div class="kasir-cart-panel glass-panel" id="kasir-cart-container"></div>
+    </section>
 
     <!-- Mobile Cart Bar -->
     <div class="kasir-mobile-cart-bar" id="kasir-mobile-cart-bar">
