@@ -1,6 +1,6 @@
 /* ==========================================================================
    Halaman Kasir - Pecel Lele Arshaka (POS)
-   Layout: Header Transaksi + Info Pelanggan + [Daftar Menu | Panel Transaksi]
+   Layout: Sidebar + [Menu Kiri (60-65%) | Transaksi Kanan (35-40%)]
    Referensi: Sketsa tangan pengguna
    ========================================================================== */
 
@@ -15,16 +15,7 @@ export function createKasirPage(): HTMLElement {
 
   // ==================== STATE ====================
   let cartItems: CartItem[] = [];
-  interface HeldTransaction {
-    id: string;
-    timestamp: string;
-    items: CartItem[];
-    invoiceNumber: string;
-    customerName: string;
-    queueNumber: string;
-    tableNumber: string;
-  }
-  let heldTransactions: HeldTransaction[] = [];
+  let heldTransactions: any[] = [];
   let orderType: OrderType = 'dine-in';
   let selectedPaymentMethod: PaymentMethod = 'cash';
   let cashReceived: number | undefined;
@@ -34,53 +25,9 @@ export function createKasirPage(): HTMLElement {
 
   // ==================== DOM ELEMENTS ====================
   el.innerHTML = `
-    <!-- ==================== HEADER TRANSAKSI ==================== -->
-    <div class="kasir-transaction-header">
-      <div class="kasir-transaction-title-group">
-        <h1 class="kasir-transaction-title">Transaksi Kasir</h1>
-        <p class="kasir-transaction-subtitle">Pecel Lele Arshaka POS</p>
-      </div>
-      <div class="kasir-transaction-meta">
-        <div class="kasir-meta-item">
-          <span class="kasir-meta-label">Tanggal</span>
-          <span class="kasir-meta-value" id="kasir-meta-date">-</span>
-        </div>
-        <div class="kasir-meta-item">
-          <span class="kasir-meta-label">Jam</span>
-          <span class="kasir-meta-value" id="kasir-meta-time">-</span>
-        </div>
-        <div class="kasir-meta-item">
-          <span class="kasir-meta-label">Kasir</span>
-          <span class="kasir-meta-value" id="kasir-meta-cashier">-</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== INFO PELANGGAN & PESANAN ==================== -->
-    <div class="kasir-customer-info">
-      <div class="kasir-info-row">
-        <div class="kasir-info-field">
-          <label class="kasir-info-label">Nomor Invoice</label>
-          <span class="kasir-info-value" id="kasir-invoice-number">-</span>
-        </div>
-        <div class="kasir-info-field">
-          <label class="kasir-info-label">Nama Pelanggan</label>
-          <input type="text" class="kasir-info-input glass-input" id="kasir-customer-name" placeholder="Nama pelanggan..." />
-        </div>
-        <div class="kasir-info-field">
-          <label class="kasir-info-label">Antrean</label>
-          <input type="text" class="kasir-info-input glass-input" id="kasir-queue-number" placeholder="Antrean..." />
-        </div>
-        <div class="kasir-info-field">
-          <label class="kasir-info-label">Meja</label>
-          <input type="text" class="kasir-info-input glass-input" id="kasir-table-number" placeholder="Meja..." />
-        </div>
-      </div>
-    </div>
-
     <!-- ==================== AREA UTAMA: MENU (kiri) + TRANSAKSI (kanan) ==================== -->
     <div class="kasir-main-area">
-      <!-- KIRI: DAFTAR MENU -->
+      <!-- KIRI: DAFTAR MENU (60-65%) -->
       <section class="kasir-menu-area" aria-label="Daftar Menu">
         <div class="kasir-menu-header">
           <h2 class="kasir-menu-title">Daftar Menu</h2>
@@ -98,7 +45,7 @@ export function createKasirPage(): HTMLElement {
 
         <div class="kasir-category-tabs">
           <button class="kasir-category-tab active" data-category="Makanan">Makanan</button>
-          <button class="kasir-category-tab" data-category="Tambahan">Tambahan</button>
+          <button class="kasir-category-tab" data-category="Lauk Pendamping">Lauk Pendamping</button>
           <button class="kasir-category-tab" data-category="Minuman">Minuman</button>
         </div>
 
@@ -107,23 +54,57 @@ export function createKasirPage(): HTMLElement {
         </div>
       </section>
 
-      <!-- KANAN: PANEL TRANSAKSI -->
+      <!-- KANAN: INFORMASI & TRANSAKSI (35-40%) -->
       <aside class="kasir-transaction-panel" aria-label="Panel Transaksi">
-        <div class="kasir-transaction-header-panel">
-          <div class="kasir-cart-icon">🛒</div>
-          <div class="kasir-transaction-total">
-            <span class="kasir-total-label">Total</span>
-            <span class="kasir-total-value" id="kasir-transaction-total">Rp 0</span>
+        <!-- A. Informasi Transaksi & Pelanggan -->
+        <div class="kasir-customer-info">
+          <div class="kasir-info-grid">
+            <div class="kasir-info-field">
+              <label class="kasir-info-label">Invoice</label>
+              <span class="kasir-info-value" id="kasir-invoice-number">-</span>
+            </div>
+            <div class="kasir-info-field">
+              <label class="kasir-info-label">Pelanggan</label>
+              <input type="text" class="kasir-info-input glass-input" id="kasir-customer-name" placeholder="Nama..." />
+            </div>
+            <div class="kasir-info-field">
+              <label class="kasir-info-label">Antrean</label>
+              <input type="text" class="kasir-info-input glass-input" id="kasir-queue-number" placeholder="Antrean..." />
+            </div>
+            <div class="kasir-info-field">
+              <label class="kasir-info-label">Meja</label>
+              <input type="text" class="kasir-info-input glass-input" id="kasir-table-number" placeholder="Meja..." />
+            </div>
           </div>
         </div>
 
-        <div class="kasir-transaction-items-scroll" id="kasir-transaction-items">
-          <div class="kasir-transaction-items-list">
-            <!-- Item transaksi diisi oleh renderTransactionPanel() -->
+        <!-- B. Keranjang Belanja -->
+        <div class="kasir-cart-section">
+          <div class="kasir-cart-header">
+            <span class="kasir-cart-icon">🛒</span>
+            <h3 class="kasir-cart-title">Keranjang Belanja</h3>
+          </div>
+          <div class="kasir-cart-items-scroll" id="kasir-cart-items">
+            <div class="kasir-cart-items-list">
+              <!-- Item keranjang diisi oleh renderCartPanel() -->
+            </div>
           </div>
         </div>
 
-        <div class="kasir-transaction-footer">
+        <!-- C. Ringkasan Pembayaran -->
+        <div class="kasir-payment-summary">
+          <div class="kasir-summary-row">
+            <span class="kasir-summary-label">Total Item</span>
+            <span class="kasir-summary-value" id="kasir-summary-item-count">0</span>
+          </div>
+          <div class="kasir-summary-row kasir-summary-total">
+            <span class="kasir-summary-label">Total Bayar</span>
+            <span class="kasir-summary-value" id="kasir-summary-total">Rp 0</span>
+          </div>
+        </div>
+
+        <!-- D. Tiga Tombol Aksi -->
+        <div class="kasir-action-footer">
           <div class="kasir-action-buttons">
             <button class="kasir-btn-action kasir-btn-pay" id="kasir-btn-pay" disabled>
               PAY
@@ -217,9 +198,7 @@ export function createKasirPage(): HTMLElement {
           <p class="kasir-hold-subtitle">Pilih transaksi untuk dipulihkan</p>
         </div>
         <div class="kasir-hold-body">
-          <div class="kasir-hold-list" id="kasir-hold-list">
-            <!-- Daftar transaksi ditahan diisi oleh renderHoldList() -->
-          </div>
+          <div class="kasir-hold-list" id="kasir-hold-list"></div>
         </div>
         <div class="kasir-hold-footer">
           <button class="kasir-btn-cancel glass-btn" id="kasir-btn-hold-close">Tutup</button>
@@ -249,8 +228,9 @@ export function createKasirPage(): HTMLElement {
   // ==================== DOM REFERENCES ====================
   const menuGrid = el.querySelector('#kasir-menu-grid') as HTMLElement;
   const searchInput = el.querySelector('#kasir-search-input') as HTMLInputElement;
-  const transactionItemsContainer = el.querySelector('#kasir-transaction-items') as HTMLElement;
-  const transactionTotalValue = el.querySelector('#kasir-transaction-total') as HTMLElement;
+  const cartItemsContainer = el.querySelector('#kasir-cart-items') as HTMLElement;
+  const summaryItemCount = el.querySelector('#kasir-summary-item-count') as HTMLElement;
+  const summaryTotal = el.querySelector('#kasir-summary-total') as HTMLElement;
   const payBtn = el.querySelector('#kasir-btn-pay') as HTMLButtonElement;
   const holdBtn = el.querySelector('#kasir-btn-hold') as HTMLButtonElement;
   const cancelBtn = el.querySelector('#kasir-btn-cancel') as HTMLButtonElement;
@@ -273,11 +253,6 @@ export function createKasirPage(): HTMLElement {
   const holdDialog = el.querySelector('#kasir-hold-dialog') as HTMLElement;
   const holdList = el.querySelector('#kasir-hold-list') as HTMLElement;
   const holdClose = el.querySelector('#kasir-btn-hold-close') as HTMLElement;
-
-  // Meta elements
-  const metaDate = el.querySelector('#kasir-meta-date') as HTMLElement;
-  const metaTime = el.querySelector('#kasir-meta-time') as HTMLElement;
-  const metaCashier = el.querySelector('#kasir-meta-cashier') as HTMLElement;
   const invoiceNumberEl = el.querySelector('#kasir-invoice-number') as HTMLElement;
   const customerNameInput = el.querySelector('#kasir-customer-name') as HTMLInputElement;
   const queueNumberInput = el.querySelector('#kasir-queue-number') as HTMLInputElement;
@@ -299,18 +274,6 @@ export function createKasirPage(): HTMLElement {
     return `PL-${dateStr}-${timeStr}`;
   }
 
-  function updateMetaInfo(): void {
-    const now = new Date();
-    const options: Intl.DateTimeFormatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-    if (metaDate) metaDate.textContent = now.toLocaleDateString('id-ID', options);
-    if (metaTime) {
-      const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      metaTime.textContent = timeStr;
-      setTimeout(updateMetaInfo, 1000);
-    }
-    if (metaCashier) metaCashier.textContent = 'Kasir Arshaka';
-  }
-
   function generateTransactionId(): string {
     return 'TXN-' + Date.now().toString(36).toUpperCase();
   }
@@ -323,7 +286,7 @@ export function createKasirPage(): HTMLElement {
     if (customerNameInput) customerNameInput.value = '';
     if (queueNumberInput) queueNumberInput.value = '';
     if (tableNumberInput) tableNumberInput.value = '';
-    renderTransactionPanel();
+    renderCartPanel();
   }
 
   function addToCart(menuItem: MenuItem): void {
@@ -338,62 +301,63 @@ export function createKasirPage(): HTMLElement {
         subtotal: menuItem.price,
       });
     }
-    renderTransactionPanel();
+    renderCartPanel();
   }
 
-  function renderTransactionPanel(): void {
+  function renderCartPanel(): void {
     const total = getTotal();
     const count = getItemCount();
     const hasItems = cartItems.length > 0;
 
-    if (transactionTotalValue) transactionTotalValue.textContent = `Rp ${total.toLocaleString('id-ID')}`;
+    if (summaryItemCount) summaryItemCount.textContent = count.toString();
+    if (summaryTotal) summaryTotal.textContent = `Rp ${total.toLocaleString('id-ID')}`;
     if (payBtn) payBtn.disabled = !hasItems;
     if (holdBtn) holdBtn.disabled = !hasItems;
     if (cancelBtn) cancelBtn.disabled = !hasItems;
 
-    if (transactionItemsContainer) {
-      transactionItemsContainer.innerHTML = `
-        <div class="kasir-transaction-items-list">
+    if (cartItemsContainer) {
+      cartItemsContainer.innerHTML = `
+        <div class="kasir-cart-items-list">
           ${cartItems.length === 0
             ? `
-              <div class="kasir-transaction-empty">
-                <span class="kasir-transaction-empty-icon">🛒</span>
-                <p class="kasir-transaction-empty-text">Belum ada item</p>
-                <p class="kasir-transaction-empty-hint">Pilih menu dari daftar untuk memulai transaksi</p>
+              <div class="kasir-cart-empty">
+                <span class="kasir-cart-empty-icon">🛒</span>
+                <p class="kasir-cart-empty-text">Keranjang kosong</p>
+                <p class="kasir-cart-empty-hint">Pilih menu dari daftar kiri untuk memulai</p>
               </div>
             `
             : cartItems.map((item) => `
-              <div class="kasir-transaction-item glass-card" data-id="${item.menuItem.id}">
-                <div class="kasir-transaction-item-info">
-                  <div class="kasir-transaction-item-name">${item.menuItem.name}</div>
-                  <div class="kasir-transaction-item-price">Rp ${item.menuItem.price.toLocaleString('id-ID')}</div>
+              <div class="kasir-cart-item glass-card" data-id="${item.menuItem.id}">
+                <div class="kasir-cart-item-info">
+                  <div class="kasir-cart-item-name">${item.menuItem.name}</div>
+                  <div class="kasir-cart-item-price">Rp ${item.menuItem.price.toLocaleString('id-ID')}</div>
                 </div>
-                <div class="kasir-transaction-item-controls">
-                  <button class="kasir-transaction-btn kasir-transaction-btn-decrease glass-btn" data-id="${item.menuItem.id}">−</button>
-                  <span class="kasir-transaction-item-qty">${item.quantity}</span>
-                  <button class="kasir-transaction-btn kasir-transaction-btn-increase glass-btn" data-id="${item.menuItem.id}">+</button>
-                  <button class="kasir-transaction-btn kasir-transaction-btn-remove glass-btn" data-id="${item.menuItem.id}">Hapus</button>
+                <div class="kasir-cart-item-controls">
+                  <button class="kasir-cart-btn kasir-cart-btn-decrease glass-btn" data-id="${item.menuItem.id}">−</button>
+                  <span class="kasir-cart-item-qty">${item.quantity}</span>
+                  <button class="kasir-cart-btn kasir-cart-btn-increase glass-btn" data-id="${item.menuItem.id}">+</button>
+                  <button class="kasir-cart-btn kasir-cart-btn-remove glass-btn" data-id="${item.menuItem.id}">Hapus</button>
                 </div>
-                <div class="kasir-transaction-item-subtotal">Rp ${item.subtotal.toLocaleString('id-ID')}</div>
+                <div class="kasir-cart-item-subtotal">Rp ${item.subtotal.toLocaleString('id-ID')}</div>
               </div>
             `).join('')
           }
         </div>
       `;
 
-      // Event listeners for transaction item controls
-      transactionItemsContainer.querySelectorAll('.kasir-transaction-btn-increase').forEach((btn) => {
+      // Event listeners
+      cartItemsContainer.querySelectorAll('.kasir-cart-btn-increase').forEach((btn) => {
         btn.addEventListener('click', () => {
           const id = btn.getAttribute('data-id')!;
           const item = cartItems.find((i) => i.menuItem.id === id);
           if (item) {
             item.quantity += 1;
             item.subtotal = item.menuItem.price * item.quantity;
-            renderTransactionPanel();
+            renderCartPanel();
           }
         });
       });
-      transactionItemsContainer.querySelectorAll('.kasir-transaction-btn-decrease').forEach((btn) => {
+      cartItemsContainer.querySelectorAll('.kasir-cart-btn-decrease').forEach((btn) => {
         btn.addEventListener('click', () => {
           const id = btn.getAttribute('data-id')!;
           const item = cartItems.find((i) => i.menuItem.id === id);
@@ -404,15 +368,15 @@ export function createKasirPage(): HTMLElement {
             } else {
               item.subtotal = item.menuItem.price * item.quantity;
             }
-            renderTransactionPanel();
+            renderCartPanel();
           }
         });
       });
-      transactionItemsContainer.querySelectorAll('.kasir-transaction-btn-remove').forEach((btn) => {
+      cartItemsContainer.querySelectorAll('.kasir-cart-btn-remove').forEach((btn) => {
         btn.addEventListener('click', () => {
           const id = btn.getAttribute('data-id')!;
           cartItems = cartItems.filter((i) => i.menuItem.id !== id);
-          renderTransactionPanel();
+          renderCartPanel();
         });
       });
     }
@@ -421,7 +385,7 @@ export function createKasirPage(): HTMLElement {
   // ==================== MENU RENDERING ====================
   let activeCategory = 'Makanan';
   const allMenuItems = getMenuItems();
-  const categories = ['Makanan', 'Tambahan', 'Minuman'];
+  const categories = ['Makanan', 'Lauk Pendamping', 'Minuman'];
 
   function renderCategories(): void {
     const categoryTabs = el.querySelectorAll('.kasir-category-tab');
@@ -435,7 +399,6 @@ export function createKasirPage(): HTMLElement {
     });
   }
 
-  // Event delegation for menu grid clicks
   function handleMenuGridClick(e: MouseEvent): void {
     const target = e.target as HTMLElement;
     const card = target.closest('.kasir-menu-card');
@@ -537,7 +500,7 @@ export function createKasirPage(): HTMLElement {
           if (tableNumberInput) tableNumberInput.value = hold.tableNumber || '';
           heldTransactions = heldTransactions.filter((h) => h.id !== id);
           localStorage.setItem('held_transactions', JSON.stringify(heldTransactions));
-          renderTransactionPanel();
+          renderCartPanel();
           closeHoldModal();
         }
       });
@@ -565,7 +528,6 @@ export function createKasirPage(): HTMLElement {
     holdDialog.style.display = 'none';
   }
 
-  // Load held transactions from localStorage
   function loadHeldTransactions(): void {
     try {
       const stored = localStorage.getItem('held_transactions');
@@ -627,7 +589,6 @@ export function createKasirPage(): HTMLElement {
     }
   }
 
-  // Payment method change in modal
   el.querySelectorAll('.kasir-payment-option[data-method]').forEach((option) => {
     option.addEventListener('click', () => {
       const method = option.getAttribute('data-method') as PaymentMethod;
@@ -647,7 +608,6 @@ export function createKasirPage(): HTMLElement {
     });
   });
 
-  // Cash input handler
   cashReceivedInput.addEventListener('input', (e) => {
     const target = e.target as HTMLInputElement;
     cashReceived = target.value ? parseInt(target.value, 10) : undefined;
@@ -665,17 +625,14 @@ export function createKasirPage(): HTMLElement {
     renderPaymentMethods();
   });
 
-  // Pay button -> open payment modal
   payBtn.addEventListener('click', () => {
     openPaymentModal();
   });
 
-  // Hold button -> open hold modal
   holdBtn.addEventListener('click', () => {
-    openHoldModal();
+    saveHoldTransaction();
   });
 
-  // Cancel button -> confirm before clearing
   cancelBtn.addEventListener('click', () => {
     if (cartItems.length === 0) return;
     if (confirm('Yakin ingin membatalkan transaksi ini? Semua item akan dihapus.')) {
@@ -683,18 +640,15 @@ export function createKasirPage(): HTMLElement {
     }
   });
 
-  // Payment cancel
   const paymentCancel = el.querySelector('#kasir-btn-payment-cancel') as HTMLElement;
   paymentCancel.addEventListener('click', () => {
     closePaymentModal();
   });
 
-  // Backdrop click to close payment
   paymentBackdrop.addEventListener('click', () => {
     closePaymentModal();
   });
 
-  // Hold close
   holdClose.addEventListener('click', () => {
     closeHoldModal();
   });
@@ -748,19 +702,14 @@ export function createKasirPage(): HTMLElement {
       const transaction = await transactionService.saveTransaction(request);
       lastTransaction = transaction;
 
-      // Update shift
       try {
         const { shiftService } = await import('../services/shift-service');
         shiftService.addTransactionToShift(transaction);
       } catch {}
 
-      // Print receipt
       printReceipt(transaction);
 
-      // Clear cart and start new transaction
       newTransaction();
-
-      // Close payment modal
       closePaymentModal();
 
     } catch (error) {
@@ -808,7 +757,6 @@ export function createKasirPage(): HTMLElement {
     receiptModal.style.display = 'flex';
   }
 
-  // Receipt modal close
   receiptClose.addEventListener('click', () => {
     receiptModal.style.display = 'none';
   });
@@ -845,12 +793,11 @@ export function createKasirPage(): HTMLElement {
   });
 
   // ==================== INITIAL RENDER ====================
-  updateMetaInfo();
   loadHeldTransactions();
   newTransaction();
   renderCategories();
   renderMenu();
-  renderTransactionPanel();
+  renderCartPanel();
 
   return el;
 }
