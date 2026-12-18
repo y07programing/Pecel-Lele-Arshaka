@@ -780,7 +780,12 @@ export function createKasirPage(): HTMLElement {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id')!;
         const hold = heldOrders.find((h) => h.id === id);
-        if (hold) {
+        if (!hold) {
+          alert('Pesanan HOLD tidak ditemukan.');
+          return;
+        }
+
+        try {
           // Konfirmasi jika ada draft aktif
           if (orderItems.length > 0) {
             if (!confirm('Ada draft pesanan aktif. Lanjutkan memanggil pesanan HOLD ini? Draft akan dihapus.')) {
@@ -788,12 +793,14 @@ export function createKasirPage(): HTMLElement {
             }
           }
 
-          // Restore pesanan HOLD
-          orderItems = hold.items.map((item: any) => ({
-            menuItem: item.menuItem,
-            quantity: item.quantity,
-            subtotal: item.subtotal,
+          // Restore pesanan HOLD - validasi items
+          const restoredItems = hold.items.map((item: any) => ({
+            menuItem: item.menuItem || { id: '', name: 'Produk', price: 0, category: '', available: true },
+            quantity: item.quantity || 1,
+            subtotal: item.subtotal || 0,
           }));
+
+          orderItems = restoredItems;
           selectedItemIndex = null;
           customerName = hold.customerName || 'Walk-in Customer';
           customerNameInput.value = customerName;
@@ -821,6 +828,9 @@ export function createKasirPage(): HTMLElement {
           renderOrderTable();
           saveOrderItemsToSession();
           holdingModal.style.display = 'none';
+        } catch (err) {
+          console.error('Gagal memanggil kembali pesanan HOLD:', err);
+          alert('Gagal memanggil kembali pesanan HOLD. Silakan coba lagi.');
         }
       });
     });
@@ -850,6 +860,9 @@ export function createKasirPage(): HTMLElement {
     if (session) {
       cashierEl.textContent = `Kasir: ${session.name || session.user || 'Kasir'}`;
     }
+
+    // Muat daftar pesanan HOLD dari localStorage saat inisialisasi
+    loadHeldOrders();
 
     // Update datetime every second
     updateDateTime();
