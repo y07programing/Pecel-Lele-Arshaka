@@ -29,18 +29,22 @@ export function createKasirPage(): HTMLElement {
   let currentSequenceNumber = 0;
   let heldOrders: any[] = []; // Pesanan HOLD disimpan di localStorage
 
-  // Proses data produk dari Add Product page (sessionStorage)
-  const addProductData = sessionStorage.getItem('add_product_data');
-  if (addProductData) {
+  // Proses data produk dari Add Product page (sessionStorage) - array dari keranjang sementara
+  const addProductCart = sessionStorage.getItem('add_product_cart');
+  if (addProductCart) {
     try {
-      const data = JSON.parse(addProductData);
-      if (data.menuItem && data.quantity) {
-        addToOrder(data.menuItem, data.quantity);
+      const cartArray = JSON.parse(addProductCart);
+      if (Array.isArray(cartArray)) {
+        cartArray.forEach((item: { menuItem: any; quantity: number }) => {
+          if (item.menuItem && item.quantity) {
+            addToOrder(item.menuItem, item.quantity);
+          }
+        });
       }
     } catch {
       // Abaikan error parsing
     }
-    sessionStorage.removeItem('add_product_data');
+    sessionStorage.removeItem('add_product_cart');
   }
 
   // ==================== DOM ELEMENTS ====================

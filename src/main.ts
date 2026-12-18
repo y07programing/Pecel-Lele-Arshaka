@@ -8,6 +8,7 @@ import './styles/themes.css';
 import './styles/layout.css';
 import './styles/components.css';
 import './styles/pages.css';
+import './styles/add-product-styles.css';
 
 import { themeManager } from './theme';
 import { router } from './router';
@@ -75,28 +76,24 @@ if (!checkAuth()) {
   // Buat shell aplikasi
   appEl.innerHTML = `
     <div class="app-shell">
-      <aside class="app-sidebar" id="sidebar"></aside>
-      <div class="app-content-with-sidebar">
-        <header class="app-header" id="header"></header>
-        <main class="app-main">
-          <div class="page-container" id="page-container"></div>
-        </main>
-      </div>
-      <nav class="app-bottom-nav" id="bottom-nav"></nav>
+      <nav class="app-top-nav" id="top-nav"></nav>
+      <header class="app-header" id="header"></header>
+      <main class="app-main">
+        <div class="page-container" id="page-container"></div>
+      </main>
     </div>
   `;
 
-  const sidebarEl = document.getElementById('sidebar');
+  const topNavEl = document.getElementById('top-nav');
   const headerEl = document.getElementById('header');
   const pageContainer = document.getElementById('page-container');
-  const bottomNavEl = document.getElementById('bottom-nav');
 
-  if (!sidebarEl || !headerEl || !pageContainer || !bottomNavEl) {
+  if (!topNavEl || !headerEl || !pageContainer) {
     throw new Error('Beberapa elemen DOM utama tidak ditemukan');
   }
 
   // Inisialisasi komponen
-  const navigation = createNavigation(sidebarEl, bottomNavEl, (page: string) => {
+  const navigation = createNavigation(topNavEl, (page: string) => {
     router.navigate(page as any);
   });
 
