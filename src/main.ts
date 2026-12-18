@@ -76,7 +76,6 @@ if (!checkAuth()) {
   appEl.innerHTML = `
     <div class="app-shell">
       <nav class="app-top-nav" id="top-nav"></nav>
-      <header class="app-header" id="header"></header>
       <main class="app-main">
         <div class="page-container" id="page-container"></div>
       </main>
@@ -84,10 +83,9 @@ if (!checkAuth()) {
   `;
 
   const topNavEl = document.getElementById('top-nav');
-  const headerEl = document.getElementById('header');
   const pageContainer = document.getElementById('page-container');
 
-  if (!topNavEl || !headerEl || !pageContainer) {
+  if (!topNavEl || !pageContainer) {
     throw new Error('Beberapa elemen DOM utama tidak ditemukan');
   }
 
@@ -96,13 +94,13 @@ if (!checkAuth()) {
     router.navigate(page as any);
   });
 
-  // Add logout button to header
+  // Add logout button to top nav
   const logoutBtn = document.createElement('button');
   logoutBtn.className = 'btn btn-sm btn-secondary';
   logoutBtn.textContent = 'Keluar';
   logoutBtn.style.marginLeft = '8px';
   logoutBtn.addEventListener('click', logout);
-  headerEl.appendChild(logoutBtn);
+  topNavEl.appendChild(logoutBtn);
 
   // Daftarkan rute
   router.register('dashboard', createDashboardPage);
