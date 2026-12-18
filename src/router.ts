@@ -5,7 +5,7 @@
 
 import { getSession, canAccessRoute } from './services/auth-service';
 
-export type PageName = 'dashboard' | 'kasir' | 'riwayat' | 'menu' | 'stok' | 'pengeluaran' | 'laporan' | 'pengaturan' | 'invoice' | 'laporan-penjualan' | 'shift';
+export type PageName = 'dashboard' | 'kasir' | 'transaksi' | 'riwayat' | 'menu' | 'stok' | 'pengeluaran' | 'laporan' | 'pengaturan' | 'invoice' | 'laporan-penjualan' | 'shift';
 
 export interface Route {
   path: PageName;

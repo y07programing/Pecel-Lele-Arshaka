@@ -7,7 +7,8 @@ import { getSession } from '../services/auth-service';
 
 const ALL_NAV_ITEMS: { path: PageName; label: string; icon: string; roles?: ('admin' | 'kasir')[] }[] = [
   { path: 'dashboard', label: 'Dashboard', icon: '📊', roles: ['admin', 'kasir'] },
-  { path: 'kasir', label: 'Kasir', icon: '🧾', roles: ['admin', 'kasir'] },
+  { path: 'kasir', label: 'Sales', icon: '🛒', roles: ['admin', 'kasir'] },
+  { path: 'transaksi', label: 'Transaksi', icon: '💳', roles: ['admin', 'kasir'] },
   { path: 'shift', label: 'Shift', icon: '⏰', roles: ['admin'] },
   { path: 'riwayat', label: 'Riwayat', icon: '📜', roles: ['admin', 'kasir'] },
   { path: 'menu', label: 'Menu', icon: '🍗', roles: ['admin'] },

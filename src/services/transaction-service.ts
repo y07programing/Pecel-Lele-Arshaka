@@ -88,13 +88,13 @@ function formatJakartaTime(): string {
   });
 }
 
-function generateInvoiceNumber(): string {
+export function generateInvoiceNumber(): string {
   const date = getCurrentJakartaDate();
   const yyMMdd = date.replace(/-/g, '').substring(2); // YYMMDD
   return `${BUSINESS_CODE}-${yyMMdd}`;
 }
 
-async function getNextSequenceNumber(date: string): Promise<number> {
+export async function getNextSequenceNumber(date: string): Promise<number> {
   const db = await openDB();
   const tx = db.transaction(STORE_NAME, 'readonly');
   const store = tx.objectStore(STORE_NAME);
