@@ -1,14 +1,13 @@
 /* ==========================================================================
-   Halaman Transaksi - Pecel Lele Arshaka
-   Halaman pembayaran terpisah dari Sales (Kasir)
+   Halaman Transaksi / Pembayaran - Pecel Lele Arshaka
+   Halaman pembayaran full page yang dibuka setelah PAY dari halaman Kasir.
    ========================================================================== */
 
 import { CartItem, MenuItem, OrderType, PaymentMethod, PaymentStatus, TransactionStatus } from '../types/transaction';
-import { getMenuItems } from '../data/menu';
-import { transactionService } from '../services/transaction-service';
-import { createInvoiceDisplay } from '../components/InvoiceDisplay';
+import { transactionService, getJakartaDateString, getNextSequenceNumber } from '../services/transaction-service';
 import { getSession } from '../services/auth-service';
-import { getJakartaDateString } from '../services/transaction-service';
+import { createInvoiceDisplay } from '../components/InvoiceDisplay';
+import { router } from '../router';
 
 export function createTransaksiPage(): HTMLElement {
   const el = document.createElement('div');
@@ -29,6 +28,7 @@ export function createTransaksiPage(): HTMLElement {
   let transactionTime = '';
   let cashierName = '';
   let isSaving = false;
+  let lastTransaction: any = null;
 
   // ==================== HELPER FUNCTIONS ====================
   function getTotal(): number {
@@ -43,21 +43,23 @@ export function createTransaksiPage(): HTMLElement {
     return `Rp ${amount.toLocaleString('id-ID')}`;
   }
 
-  function formatDateTime(date: Date): { date: string; time: string } {
-    const jakartaDate = new Intl.DateTimeFormat('id-ID', {
-      timeZone: 'Asia/Jakarta',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(date);
-    const jakartaTime = new Intl.DateTimeFormat('id-ID', {
-      timeZone: 'Asia/Jakarta',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    }).format(date);
-    return { date: jakartaDate, time: jakartaTime };
+  function getActionTypeLabel(type: string): string {
+    const labels: Record<string, string> = {
+      'dine-in': 'Makan di Tempat',
+      'takeaway': 'Take Away',
+      'delivery': 'Delivery',
+      'pickup-ojol': 'Pickup Ojol',
+    };
+    return labels[type] || type;
+  }
+
+  function getPaymentMethodLabel(method: PaymentMethod): string {
+    const labels: Record<PaymentMethod, string> = {
+      cash: 'Tunai',
+      qris: 'QRIS',
+      transfer: 'Transfer Bank',
+    };
+    return labels[method];
   }
 
   // ==================== RENDER ====================
@@ -68,20 +70,26 @@ export function createTransaksiPage(): HTMLElement {
 
     el.innerHTML = `
       <div class="transaksi-header">
-        <h1 class="transaksi-title">TRANSAKSI</h1>
-        <div class="transaksi-datetime">
-          <span id="transaksi-date">${transactionDate}</span>
-          <span id="transaksi-time">${transactionTime}</span>
+        <div class="transaksi-header-left">
+          <h1 class="transaksi-title">TRANSAKSI</h1>
         </div>
-        <div class="transaksi-cashier">Kasir: ${cashierName}</div>
+        <div class="transaksi-header-center">
+          <div class="transaksi-datetime">
+            <span id="transaksi-date">${transactionDate}</span>
+            <span id="transaksi-time">${transactionTime}</span>
+          </div>
+        </div>
+        <div class="transaksi-header-right">
+          <div class="transaksi-cashier">Kasir: ${cashierName}</div>
+        </div>
       </div>
 
       <div class="transaksi-main">
-        <!-- KIRI: INFORMASI TRANSAKSI & DETAIL PESANAN -->
+        <!-- KIRI: INFORMASI & DETAIL PESANAN -->
         <section class="transaksi-info-area" aria-label="Informasi Transaksi">
           <!-- A. Informasi Transaksi -->
           <div class="transaksi-info-card glass-panel">
-            <h2 class="transaksi-section-title">Informasi Transaksi</h2>
+            <h2 class="transaksi-section-title">Informasi Pesanan</h2>
             <div class="transaksi-info-grid">
               <div class="transaksi-info-field">
                 <label class="transaksi-info-label">Invoice</label>
@@ -113,20 +121,20 @@ export function createTransaksiPage(): HTMLElement {
               </div>
               ${actionType === 'pickup-ojol' ? `
                 <div class="transaksi-info-field">
-                  <label class="transaksi-info-label">Driver Ojol</label>
+                  <label class="transaksi-info-label">Nama Ojol / Platform</label>
                   <span class="transaksi-info-value">${ojolDriverName || '-'}</span>
                 </div>
                 <div class="transaksi-info-field">
-                  <label class="transaksi-info-label">Nama Pelanggan Ojol</label>
+                  <label class="transaksi-info-label">Nama Customer</label>
                   <span class="transaksi-info-value">${ojolCustomerName || '-'}</span>
                 </div>
               ` : ''}
             </div>
           </div>
 
-          <!-- B. Detail Pesanan -->
+          <!-- B. Rincian Pesanan -->
           <div class="transaksi-order-card glass-panel">
-            <h2 class="transaksi-section-title">Detail Pesanan</h2>
+            <h2 class="transaksi-section-title">Rincian Pesanan</h2>
             <div class="transaksi-order-items" id="transaksi-order-items">
               ${cartItems.length === 0
                 ? '<div class="transaksi-empty">Keranjang kosong</div>'
@@ -142,11 +150,11 @@ export function createTransaksiPage(): HTMLElement {
             </div>
             <div class="transaksi-order-totals">
               <div class="transaksi-total-row">
-                <span class="transaksi-total-label">Subtotal (${itemCount} item)</span>
+                <span class="transaksi-total-label">Total Item (${itemCount})</span>
                 <span class="transaksi-total-value">${formatCurrency(total)}</span>
               </div>
               <div class="transaksi-total-row transaksi-total-grand">
-                <span class="transaksi-total-label">Total Bayar</span>
+                <span class="transaksi-total-label">Total Harga</span>
                 <span class="transaksi-total-value">${formatCurrency(total)}</span>
               </div>
             </div>
@@ -220,7 +228,8 @@ export function createTransaksiPage(): HTMLElement {
           <div class="transaksi-action-card glass-panel">
             <div class="transaksi-action-buttons">
               <button class="transaksi-btn-cancel glass-btn" id="transaksi-btn-cancel" ${isSaving ? 'disabled' : ''}>
-                CANCEL
+                <span class="transaksi-action-icon">❌</span>
+                <span class="transaksi-action-label">CANCEL</span>
               </button>
               <button class="transaksi-btn-save btn-primary" id="transaksi-btn-save" ${cartItems.length === 0 || isSaving ? 'disabled' : ''}>
                 ${isSaving ? 'Menyimpan...' : 'SAVE'}
@@ -235,12 +244,12 @@ export function createTransaksiPage(): HTMLElement {
         <div class="transaksi-print-backdrop" id="transaksi-print-backdrop"></div>
         <div class="transaksi-print-dialog glass-modal">
           <div class="transaksi-print-header">
-            <h2 class="transaksi-print-title">Cetak Resit</h2>
-            <p class="transaksi-print-subtitle">Apakah Anda ingin mencetak resit transaksi ini?</p>
+            <h2 class="transaksi-print-title">Cetak Struk?</h2>
+            <p class="transaksi-print-subtitle">Transaksi telah disimpan. Apakah Anda ingin mencetak struk transaksi ini?</p>
           </div>
           <div class="transaksi-print-footer">
-            <button class="transaksi-btn-no glass-btn" id="transaksi-btn-print-no">Tidak</button>
-            <button class="transaksi-btn-yes btn-primary" id="transaksi-btn-print-yes">Ya, Cetak</button>
+            <button class="transaksi-btn-no glass-btn" id="transaksi-btn-print-no">NO</button>
+            <button class="transaksi-btn-yes btn-primary" id="transaksi-btn-print-yes">YES</button>
           </div>
         </div>
       </div>
@@ -273,7 +282,7 @@ export function createTransaksiPage(): HTMLElement {
     // CANCEL button
     const cancelBtn = el.querySelector('#transaksi-btn-cancel') as HTMLButtonElement;
     cancelBtn.addEventListener('click', () => {
-      if (confirm('Batalkan transaksi ini? Data pesanan akan dihapus dan stok tidak berkurang.')) {
+      if (confirm('Batalkan transaksi ini? Kembali ke halaman Kasir tanpa menyimpan.')) {
         router.navigate('kasir');
       }
     });
@@ -324,16 +333,23 @@ export function createTransaksiPage(): HTMLElement {
     }
 
     // Cek duplikat invoice
-    const existingTx = await transactionService.getTransactionByInvoice(invoiceNumber);
-    if (existingTx) {
-      alert(`Invoice ${invoiceNumber} sudah ada. Silakan buat transaksi baru.`);
-      return;
+    if (invoiceNumber) {
+      const existingTx = await transactionService.getTransactionByInvoice(invoiceNumber);
+      if (existingTx) {
+        alert(`Invoice ${invoiceNumber} sudah ada. Silakan buat transaksi baru.`);
+        return;
+      }
     }
 
     isSaving = true;
     render();
 
     try {
+      // Generate invoice number jika belum ada (format: PLA-DDMMYY-XXXX)
+      if (!invoiceNumber) {
+        invoiceNumber = await generateInvoiceNumberForSave();
+      }
+
       // Simpan transaksi ke IndexedDB
       const transaction = await transactionService.saveTransaction({
         items: cartItems,
@@ -342,12 +358,22 @@ export function createTransaksiPage(): HTMLElement {
         cashReceived,
       });
 
+      // Simpan data transaksi untuk cetak
+      lastTransaction = {
+        ...transaction,
+        invoiceNumber,
+        orderType,
+        customerName,
+        queueNumber,
+        actionType,
+        ojolDriverName,
+        ojolCustomerName,
+        cashierName,
+      };
+
       // Tampilkan modal cetak
       const printModal = el.querySelector('#transaksi-print-modal') as HTMLElement;
       printModal.style.display = 'flex';
-
-      // Simpan data transaksi untuk cetak
-      lastTransaction = transaction;
     } catch (error) {
       console.error('Gagal menyimpan transaksi:', error);
       alert('Gagal menyimpan transaksi: ' + (error as Error).message);
@@ -355,6 +381,14 @@ export function createTransaksiPage(): HTMLElement {
       isSaving = false;
       render();
     }
+  }
+
+  async function generateInvoiceNumberForSave(): Promise<string> {
+    const date = getJakartaDateString();
+    const sequence = await getNextSequenceNumber(date);
+    const seqStr = sequence.toString().padStart(4, '0');
+    const dateStr = date.replace(/-/g, '').substring(2); // DDMMYY
+    return `PLA-${dateStr}-${seqStr}`;
   }
 
   // ==================== CETAK RESIT ====================
@@ -400,22 +434,19 @@ export function createTransaksiPage(): HTMLElement {
     }
   }
 
-  let lastTransaction: any = null;
-
   // ==================== INITIALIZE ====================
-  // Ambil data dari sessionStorage yang dikirim dari halaman Sales
+  // Ambil data dari sessionStorage yang dikirim dari halaman Kasir
   const savedData = sessionStorage.getItem('transaksi_data');
   if (savedData) {
     try {
       const data = JSON.parse(savedData);
-      cartItems = data.cartItems || [];
+      cartItems = data.cartItems || data.orderItems || [];
       orderType = data.orderType || 'dine-in';
       customerName = data.customerName || 'Walk-in Customer';
       queueNumber = data.queueNumber || '';
       actionType = data.actionType || 'dine-in';
       ojolDriverName = data.ojolDriverName || '';
       ojolCustomerName = data.ojolCustomerName || '';
-      invoiceNumber = data.invoiceNumber || '';
       transactionDate = data.transactionDate || '';
       transactionTime = data.transactionTime || '';
       cashierName = data.cashierName || '';
@@ -424,7 +455,7 @@ export function createTransaksiPage(): HTMLElement {
     }
     sessionStorage.removeItem('transaksi_data');
   } else {
-    // Jika tidak ada data, kembali ke Sales
+    // Jika tidak ada data, kembali ke Kasir
     router.navigate('kasir');
     return el;
   }
@@ -438,45 +469,21 @@ export function createTransaksiPage(): HTMLElement {
   // Inisialisasi tanggal/waktu jika belum ada
   if (!transactionDate || !transactionTime) {
     const now = new Date();
-    const { date, time } = formatDateTime(now);
-    transactionDate = date;
-    transactionTime = time;
-  }
-
-  // Generate invoice number jika belum ada (format: PLA-DDMMYY-0001)
-  if (!invoiceNumber) {
-    const now = new Date();
-    const dateStr = new Intl.DateTimeFormat('id-ID', {
+    transactionDate = new Intl.DateTimeFormat('id-ID', {
       timeZone: 'Asia/Jakarta',
-      year: '2-digit',
+      year: 'numeric',
       month: '2-digit',
       day: '2-digit',
-    }).format(now).replace(/\//g, '');
-    invoiceNumber = `PLA-${dateStr}-0001`; // Akan di-update oleh service
+    }).format(now);
+    transactionTime = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(now);
   }
 
   render();
   return el;
-}
-
-// Import router
-import { router } from '../router';
-
-function getActionTypeLabel(type: string): string {
-  const labels: Record<string, string> = {
-    'dine-in': 'Makan di Tempat',
-    'takeaway': 'Take Away',
-    'delivery': 'Delivery',
-    'pickup-ojol': 'Pickup Ojol',
-  };
-  return labels[type] || type;
-}
-
-function getPaymentMethodLabel(method: PaymentMethod): string {
-  const labels: Record<PaymentMethod, string> = {
-    cash: 'Tunai',
-    qris: 'QRIS',
-    transfer: 'Transfer Bank',
-  };
-  return labels[method];
 }

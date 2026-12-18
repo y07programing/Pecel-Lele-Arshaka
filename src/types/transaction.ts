@@ -2,7 +2,7 @@
    Type Definitions - Transaksi Pecel Lele Arshaka
    ========================================================================== */
 
-export type OrderType = 'dine-in' | 'takeaway' | 'online';
+export type OrderType = 'dine-in' | 'takeaway' | 'delivery' | 'pickup-ojol' | 'online';
 
 export type PaymentMethod = 'cash' | 'qris' | 'transfer';
 

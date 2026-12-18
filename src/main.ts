@@ -17,6 +17,7 @@ import { createThemeSelector } from './components/ThemeSelector';
 import { createOnlineStatus } from './components/OnlineStatus';
 import { createDashboardPage } from './pages/Dashboard';
 import { createKasirPage } from './pages/Kasir';
+import { createAddProductPage } from './pages/AddProduct';
 import { createTransaksiPage } from './pages/Transaksi';
 import { createRiwayatPage } from './pages/RiwayatTransaksi';
 import { createMenuPage } from './pages/Menu';
@@ -124,6 +125,7 @@ if (!checkAuth()) {
   // Daftarkan rute
   router.register('dashboard', createDashboardPage);
   router.register('kasir', createKasirPage);
+  router.register('add-product', createAddProductPage);
   router.register('transaksi', createTransaksiPage);
   router.register('riwayat', createRiwayatPage);
   router.register('menu', createMenuPage);

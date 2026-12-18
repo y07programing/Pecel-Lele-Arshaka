@@ -24,6 +24,8 @@ export interface CheckoutDialogCallbacks {
 const ORDER_TYPE_LABELS: Record<OrderType, string> = {
   'dine-in': 'Makan di Tempat',
   'takeaway': 'Bawa Pulang',
+  'delivery': 'Delivery',
+  'pickup-ojol': 'Pickup Ojol',
   'online': 'Pesanan Online (Manual)',
 };
 

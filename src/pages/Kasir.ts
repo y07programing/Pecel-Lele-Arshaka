@@ -1,11 +1,14 @@
 /* ==========================================================================
-   Halaman Sales (Kasir) - Pecel Lele Arshaka
-   Layout: Header (SALES + datetime + kasir) + Form (Invoice, Pelanggan, Antrean, Action)
-   + Kiri: Menu (65%) + Kanan: Cart Panel (35%)
+   Halaman Kasir (Sales) - Pecel Lele Arshaka
+   Redesign lengkap berdasarkan referensi desain:
+   - Header: SALES, datetime real-time, kasir, Add+ Product, search
+   - Order Info: Invoice, Pelanggan, Antrean, Action (dropdown)
+   - Order Table: No | Nama Produk | Jumlah | Harga | Subtotal | Aksi
+   - Right Panel: HOLD, HAPUS, CANCEL, SEARCH HOLDING, PAY
    ========================================================================== */
 
 import { CartItem, MenuItem, OrderType } from '../types/transaction';
-import { getMenuItems, getAvailableMenuItems } from '../data/menu';
+import { getMenuItems, getAvailableMenuItems, getMenuItemById } from '../data/menu';
 import { transactionService, getJakartaDateString, getNextSequenceNumber } from '../services/transaction-service';
 import { getSession } from '../services/auth-service';
 import { router } from '../router';
@@ -15,15 +18,30 @@ export function createKasirPage(): HTMLElement {
   el.className = 'page-container kasir-page';
 
   // ==================== STATE ====================
-  let cartItems: CartItem[] = [];
+  let orderItems: CartItem[] = [];
+  let selectedItemIndex: number | null = null;
   let orderType: OrderType = 'dine-in';
   let customerName = 'Walk-in Customer';
   let queueNumber = '';
-  let actionType = 'dine-in'; // 'dine-in' | 'takeaway' | 'delivery' | 'pickup-ojol'
   let ojolDriverName = '';
   let ojolCustomerName = '';
-  let invoiceNumber = '';
+  let invoiceNumber = ''; // Hanya di-generate saat SAVE
   let currentSequenceNumber = 0;
+  let heldOrders: any[] = []; // Pesanan HOLD disimpan di localStorage
+
+  // Proses data produk dari Add Product page (sessionStorage)
+  const addProductData = sessionStorage.getItem('add_product_data');
+  if (addProductData) {
+    try {
+      const data = JSON.parse(addProductData);
+      if (data.menuItem && data.quantity) {
+        addToOrder(data.menuItem, data.quantity);
+      }
+    } catch {
+      // Abaikan error parsing
+    }
+    sessionStorage.removeItem('add_product_data');
+  }
 
   // ==================== DOM ELEMENTS ====================
   el.innerHTML = `
@@ -37,140 +55,200 @@ export function createKasirPage(): HTMLElement {
       </div>
       <div class="kasir-header-right">
         <div class="kasir-cashier" id="kasir-cashier">Kasir: -</div>
+        <button class="kasir-btn-add-product" id="kasir-btn-add-product">
+          <span class="kasir-add-icon">+</span> Add Product
+        </button>
+        <div class="kasir-search-wrapper">
+          <span class="kasir-search-icon">🔍</span>
+          <input type="text" class="kasir-search-input glass-input" id="kasir-search-input" placeholder="Cari produk..." autocomplete="off" />
+        </div>
       </div>
     </header>
 
-    <!-- ==================== FORM TRANSAKSI ==================== -->
-    <div class="kasir-form-section glass-panel">
-      <div class="kasir-form-grid">
-        <!-- Invoice -->
-        <div class="kasir-form-field">
-          <label class="kasir-form-label">Invoice</label>
-          <input type="text" class="kasir-form-input glass-input" id="kasir-invoice" readonly />
+    <!-- ==================== ORDER INFO ==================== -->
+    <div class="kasir-order-info glass-panel">
+      <div class="kasir-info-grid">
+        <div class="kasir-info-field">
+          <label class="kasir-info-label">Invoice</label>
+          <input type="text" class="kasir-info-value glass-input" id="kasir-invoice" readonly placeholder="PLA-DDMMYY-XXXX" />
         </div>
-
-        <!-- Nama Pelanggan -->
-        <div class="kasir-form-field">
-          <label class="kasir-form-label">Nama Pelanggan</label>
-          <input type="text" class="kasir-form-input glass-input" id="kasir-customer-name" placeholder="Walk-in Customer" />
+        <div class="kasir-info-field">
+          <label class="kasir-info-label">Nama Pelanggan</label>
+          <input type="text" class="kasir-info-input glass-input" id="kasir-customer-name" value="Walk-in Customer" />
         </div>
-
-        <!-- Nomor Antrean -->
-        <div class="kasir-form-field">
-          <label class="kasir-form-label">Nomor Antrean</label>
-          <input type="text" class="kasir-form-input glass-input" id="kasir-queue-number" readonly />
+        <div class="kasir-info-field">
+          <label class="kasir-info-label">Nomor Antrean</label>
+          <input type="text" class="kasir-info-value glass-input" id="kasir-queue-number" readonly />
         </div>
+        <div class="kasir-info-field">
+          <label class="kasir-info-label">Action</label>
+          <select class="kasir-action-select glass-input" id="kasir-action-select">
+            <option value="dine-in">Makan di Tempat</option>
+            <option value="takeaway">Take Away</option>
+            <option value="delivery">Delivery</option>
+            <option value="pickup-ojol">Pickup Ojol</option>
+          </select>
+        </div>
+      </div>
 
-        <!-- Action / Jenis Pesanan -->
-        <div class="kasir-form-field">
-          <label class="kasir-form-label">Action</label>
-          <div class="kasir-action-buttons" id="kasir-action-buttons">
-            <button type="button" class="kasir-action-btn active" data-action="dine-in">Makan di Tempat</button>
-            <button type="button" class="kasir-action-btn" data-action="delivery">Delivery</button>
-            <button type="button" class="kasir-action-btn" data-action="takeaway">Take Away</button>
-            <button type="button" class="kasir-action-btn" data-action="pickup-ojol">Pickup Ojol</button>
+      <!-- Pickup Ojol Fields (conditional) -->
+      <div class="kasir-ojol-fields hidden" id="kasir-ojol-fields">
+        <div class="kasir-info-grid">
+          <div class="kasir-info-field">
+            <label class="kasir-info-label">Nama Ojol / Platform</label>
+            <input type="text" class="kasir-info-input glass-input" id="kasir-ojol-driver" placeholder="Nama driver Ojol" />
           </div>
-        </div>
-
-        <!-- Pickup Ojol Fields (conditional) -->
-        <div class="kasir-ojol-fields hidden" id="kasir-ojol-fields">
-          <div class="kasir-form-field">
-            <label class="kasir-form-label">Nama Driver Ojol</label>
-            <input type="text" class="kasir-form-input glass-input" id="kasir-ojol-driver" placeholder="Nama driver" />
-          </div>
-          <div class="kasir-form-field">
-            <label class="kasir-form-label">Nama Pelanggan Ojol</label>
-            <input type="text" class="kasir-form-input glass-input" id="kasir-ojol-customer" placeholder="Nama pelanggan" />
+          <div class="kasir-info-field">
+            <label class="kasir-info-label">Nama Customer</label>
+            <input type="text" class="kasir-info-input glass-input" id="kasir-ojol-customer" placeholder="Nama customer" />
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ==================== AREA UTAMA: MENU (kiri) + CART (kanan) ==================== -->
+    <!-- ==================== MAIN AREA: Order Table (Left) + Action Panel (Right) ==================== -->
     <div class="kasir-main-area">
-      <!-- KIRI: DAFTAR MENU (65%) -->
-      <section class="kasir-menu-area" aria-label="Daftar Menu">
-        <div class="kasir-menu-header">
-          <h2 class="kasir-menu-title">Daftar Menu</h2>
+      <!-- KIRI: TABEL DAFTAR PESANAN -->
+      <section class="kasir-order-table-area" aria-label="Daftar Pesanan">
+        <div class="kasir-table-header">
+          <h2 class="kasir-table-title">Daftar Pesanan</h2>
         </div>
 
-        <div class="kasir-search-bar">
-          <input
-            type="text"
-            id="kasir-search-input"
-            class="kasir-search-input glass-input"
-            placeholder="Cari menu..."
-            autocomplete="off"
-          />
+        <div class="kasir-table-scroll-wrapper">
+          <table class="kasir-order-table">
+            <thead>
+              <tr>
+                <th style="width: 40px;">No</th>
+                <th>Nama Produk</th>
+                <th style="width: 80px;">Jumlah</th>
+                <th style="width: 120px;">Harga</th>
+                <th style="width: 120px;">Subtotal</th>
+                <th style="width: 80px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="kasir-order-table-body">
+              <!-- Baris pesanan diisi oleh renderOrderTable() -->
+            </tbody>
+          </table>
+
+          <!-- Empty State -->
+          <div class="kasir-table-empty" id="kasir-table-empty">
+            <div class="kasir-table-empty-icon">📋</div>
+            <p class="kasir-table-empty-text">Belum ada pesanan</p>
+            <p class="kasir-table-empty-hint">Klik "Add Product" atau cari produk untuk menambahkan pesanan</p>
+          </div>
         </div>
 
-        <div class="kasir-category-tabs">
-          <button class="kasir-category-tab active" data-category="Makanan">Makanan</button>
-          <button class="kasir-category-tab" data-category="Lauk Pendamping">Lauk Pendamping</button>
-          <button class="kasir-category-tab" data-category="Minuman">Minuman</button>
+        <!-- Scroll Arrows -->
+        <div class="kasir-table-scroll-controls">
+          <button class="kasir-scroll-btn kasir-scroll-up" id="kasir-scroll-up" disabled>▲</button>
+          <button class="kasir-scroll-btn kasir-scroll-down" id="kasir-scroll-down">▼</button>
         </div>
 
-        <div class="kasir-menu-grid-scroll">
-          <div class="kasir-menu-grid" id="kasir-menu-grid"></div>
+        <!-- Totals -->
+        <div class="kasir-order-totals">
+          <div class="kasir-total-row">
+            <span class="kasir-total-label">Total Item</span>
+            <span class="kasir-total-value" id="kasir-total-item-count">0</span>
+          </div>
+          <div class="kasir-total-row kasir-total-grand">
+            <span class="kasir-total-label">Total Harga</span>
+            <span class="kasir-total-value" id="kasir-total-price">Rp 0</span>
+          </div>
         </div>
       </section>
 
-      <!-- KANAN: CART PANEL (35%) -->
-      <aside class="kasir-cart-panel" aria-label="Keranjang Belanja">
-        <div class="kasir-cart-header">
-          <span class="kasir-cart-icon">🛒</span>
-          <h2 class="kasir-cart-title">Keranjang Belanja</h2>
-        </div>
-
-        <div class="kasir-cart-items-scroll" id="kasir-cart-items">
-          <div class="kasir-cart-items-list">
-            <!-- Item keranjang diisi oleh renderCartPanel() -->
-          </div>
-        </div>
-
-        <div class="kasir-cart-footer">
-          <div class="kasir-cart-summary">
-            <div class="kasir-cart-total-row">
-              <span class="kasir-cart-total-label">Total</span>
-              <span class="kasir-cart-total-value" id="kasir-cart-total">Rp 0</span>
-            </div>
-            <div class="kasir-cart-total-row">
-              <span class="kasir-cart-total-label">Item</span>
-              <span class="kasir-cart-total-value" id="kasir-cart-item-count">0 item</span>
-            </div>
-          </div>
-          <button class="kasir-btn-pay btn-primary" id="kasir-btn-pay" disabled>
-            PAY
+      <!-- KANAN: PANEL TOMBOL OPERASIONAL -->
+      <aside class="kasir-action-panel" aria-label="Panel Aksi Operasional">
+        <div class="kasir-action-group">
+          <button class="kasir-action-btn kasir-btn-hold glass-btn" id="kasir-btn-hold" disabled>
+            <span class="kasir-action-icon">⏸️</span>
+            <span class="kasir-action-label">HOLD</span>
+          </button>
+          <button class="kasir-action-btn kasir-btn-delete glass-btn" id="kasir-btn-delete" disabled>
+            <span class="kasir-action-icon">🗑️</span>
+            <span class="kasir-action-label">HAPUS</span>
+          </button>
+          <button class="kasir-action-btn kasir-btn-cancel glass-btn" id="kasir-btn-cancel" disabled>
+            <span class="kasir-action-icon">❌</span>
+            <span class="kasir-action-label">CANCEL</span>
+          </button>
+          <button class="kasir-action-btn kasir-btn-search-holding glass-btn" id="kasir-btn-search-holding">
+            <span class="kasir-action-icon">🔍</span>
+            <span class="kasir-action-label">SEARCH HOLDING</span>
+          </button>
+          <button class="kasir-action-btn kasir-btn-pay btn-primary" id="kasir-btn-pay" disabled>
+            <span class="kasir-action-icon">💳</span>
+            <span class="kasir-action-label">PAY</span>
           </button>
         </div>
       </aside>
     </div>
+
+    <!-- ==================== SEARCH HOLDING MODAL ==================== -->
+    <div class="kasir-holding-modal" id="kasir-holding-modal" style="display: none;">
+      <div class="kasir-holding-backdrop" id="kasir-holding-backdrop"></div>
+      <div class="kasir-holding-dialog glass-modal">
+        <div class="kasir-holding-header">
+          <h2 class="kasir-holding-title">Search Holding</h2>
+          <button class="kasir-holding-close" id="kasir-holding-close">×</button>
+        </div>
+        <div class="kasir-holding-body">
+          <div class="kasir-holding-search">
+            <input type="text" class="kasir-holding-search-input glass-input" id="kasir-holding-search-input" placeholder="Cari berdasarkan nama pelanggan atau nomor antrean..." />
+          </div>
+          <div class="kasir-holding-list" id="kasir-holding-list">
+            <!-- Daftar pesanan HOLD diisi oleh renderHoldingList() -->
+          </div>
+        </div>
+        <div class="kasir-holding-footer">
+          <button class="kasir-holding-btn-cancel glass-btn" id="kasir-holding-btn-cancel">Tutup</button>
+        </div>
+      </div>
+    </div>
   `;
 
   // ==================== DOM REFERENCES ====================
-  const menuGrid = el.querySelector('#kasir-menu-grid') as HTMLElement;
-  const searchInput = el.querySelector('#kasir-search-input') as HTMLInputElement;
-  const cartItemsContainer = el.querySelector('#kasir-cart-items') as HTMLElement;
-  const cartTotalEl = el.querySelector('#kasir-cart-total') as HTMLElement;
-  const cartItemCountEl = el.querySelector('#kasir-cart-item-count') as HTMLElement;
-  const payBtn = el.querySelector('#kasir-btn-pay') as HTMLButtonElement;
+  const orderTableBody = el.querySelector('#kasir-order-table-body') as HTMLElement;
+  const tableEmpty = el.querySelector('#kasir-table-empty') as HTMLElement;
+  const totalItemCountEl = el.querySelector('#kasir-total-item-count') as HTMLElement;
+  const totalPriceEl = el.querySelector('#kasir-total-price') as HTMLElement;
   const invoiceInput = el.querySelector('#kasir-invoice') as HTMLInputElement;
   const customerNameInput = el.querySelector('#kasir-customer-name') as HTMLInputElement;
   const queueNumberInput = el.querySelector('#kasir-queue-number') as HTMLInputElement;
-  const actionButtons = el.querySelector('#kasir-action-buttons') as HTMLElement;
+  const actionSelect = el.querySelector('#kasir-action-select') as HTMLSelectElement;
   const ojolFields = el.querySelector('#kasir-ojol-fields') as HTMLElement;
   const ojolDriverInput = el.querySelector('#kasir-ojol-driver') as HTMLInputElement;
   const ojolCustomerInput = el.querySelector('#kasir-ojol-customer') as HTMLInputElement;
+  const holdBtn = el.querySelector('#kasir-btn-hold') as HTMLButtonElement;
+  const deleteBtn = el.querySelector('#kasir-btn-delete') as HTMLButtonElement;
+  const cancelBtn = el.querySelector('#kasir-btn-cancel') as HTMLButtonElement;
+  const searchHoldingBtn = el.querySelector('#kasir-btn-search-holding') as HTMLButtonElement;
+  const payBtn = el.querySelector('#kasir-btn-pay') as HTMLButtonElement;
+  const addProductBtn = el.querySelector('#kasir-btn-add-product') as HTMLButtonElement;
+  const searchInput = el.querySelector('#kasir-search-input') as HTMLInputElement;
   const datetimeEl = el.querySelector('#kasir-datetime') as HTMLElement;
   const cashierEl = el.querySelector('#kasir-cashier') as HTMLElement;
+  const scrollUpBtn = el.querySelector('#kasir-scroll-up') as HTMLButtonElement;
+  const scrollDownBtn = el.querySelector('#kasir-scroll-down') as HTMLButtonElement;
+  const tableScrollWrapper = el.querySelector('.kasir-table-scroll-wrapper') as HTMLElement;
+
+  // Holding modal
+  const holdingModal = el.querySelector('#kasir-holding-modal') as HTMLElement;
+  const holdingBackdrop = el.querySelector('#kasir-holding-backdrop') as HTMLElement;
+  const holdingDialog = el.querySelector('#kasir-holding-dialog') as HTMLElement;
+  const holdingClose = el.querySelector('#kasir-holding-close') as HTMLElement;
+  const holdingSearchInput = el.querySelector('#kasir-holding-search-input') as HTMLInputElement;
+  const holdingList = el.querySelector('#kasir-holding-list') as HTMLElement;
+  const holdingBtnCancel = el.querySelector('#kasir-holding-btn-cancel') as HTMLElement;
 
   // ==================== HELPER FUNCTIONS ====================
-  function getTotal(): number {
-    return cartItems.reduce((sum, item) => sum + item.subtotal, 0);
+  function getTotalItemCount(): number {
+    return orderItems.reduce((sum, item) => sum + item.quantity, 0);
   }
 
-  function getItemCount(): number {
-    return cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  function getTotalPrice(): number {
+    return orderItems.reduce((sum, item) => sum + item.subtotal, 0);
   }
 
   function formatCurrency(amount: number): string {
@@ -199,277 +277,526 @@ export function createKasirPage(): HTMLElement {
   }
 
   // ==================== INVOICE & QUEUE GENERATION ====================
-  async function generateInvoiceAndQueue(): Promise<void> {
+  async function generateQueueNumber(): Promise<void> {
     const date = getJakartaDateString();
     const sequence = await getNextSequenceNumber(date);
     currentSequenceNumber = sequence;
-    const seqStr = sequence.toString().padStart(4, '0'); // 0001, 0002, etc.
-    const dateStr = date.replace(/-/g, '').substring(2); // YYMMDD
-    invoiceNumber = `PLA-${dateStr}-${seqStr}`;
-    if (invoiceInput) invoiceInput.value = invoiceNumber;
-
-    // Generate queue number (simple increment per day)
     const queueSeq = sequence;
-    queueNumber = `A${queueSeq.toString().padStart(3, '0')}`; // A001, A002, etc.
+    queueNumber = `A${queueSeq.toString().padStart(3, '0')}`;
     if (queueNumberInput) queueNumberInput.value = queueNumber;
   }
 
-  // ==================== CART RENDERING ====================
-  function renderCartPanel(): void {
-    const total = getTotal();
-    const count = getItemCount();
-    const hasItems = cartItems.length > 0;
+  async function generateInvoiceNumber(): Promise<string> {
+    const date = getJakartaDateString();
+    const sequence = await getNextSequenceNumber(date);
+    const seqStr = sequence.toString().padStart(4, '0');
+    const dateStr = date.replace(/-/g, '').substring(2); // DDMMYY
+    return `PLA-${dateStr}-${seqStr}`;
+  }
 
-    if (cartTotalEl) cartTotalEl.textContent = formatCurrency(total);
-    if (cartItemCountEl) cartItemCountEl.textContent = `${count} item${count !== 1 ? 's' : ''}`;
+  // ==================== ORDER TABLE RENDERING ====================
+  function renderOrderTable(): void {
+    const totalItems = getTotalItemCount();
+    const totalPrice = getTotalPrice();
+    const hasItems = orderItems.length > 0;
+
+    if (totalItemCountEl) totalItemCountEl.textContent = totalItems.toString();
+    if (totalPriceEl) totalPriceEl.textContent = formatCurrency(totalPrice);
+
+    // Update button states
+    if (holdBtn) holdBtn.disabled = !hasItems;
+    if (deleteBtn) deleteBtn.disabled = !hasItems || selectedItemIndex === null;
+    if (cancelBtn) cancelBtn.disabled = !hasItems;
     if (payBtn) payBtn.disabled = !hasItems;
 
-    if (cartItemsContainer) {
-      cartItemsContainer.innerHTML = `
-        <div class="kasir-cart-items-list">
-          ${cartItems.length === 0
-            ? `
-              <div class="kasir-cart-empty">
-                <span class="kasir-cart-empty-icon">🛒</span>
-                <p class="kasir-cart-empty-text">Keranjang kosong</p>
-                <p class="kasir-cart-empty-hint">Pilih menu dari daftar kiri untuk memulai</p>
-              </div>
-            `
-            : cartItems.map((item) => `
-                <div class="kasir-cart-item glass-card" data-id="${item.menuItem.id}">
-                  <div class="kasir-cart-item-info">
-                    <div class="kasir-cart-item-name">${item.menuItem.name}</div>
-                    <div class="kasir-cart-item-price">${formatCurrency(item.menuItem.price)}</div>
-                  </div>
-                  <div class="kasir-cart-item-controls">
-                    <button class="kasir-cart-btn kasir-cart-btn-decrease glass-btn" data-id="${item.menuItem.id}">−</button>
-                    <span class="kasir-cart-item-qty">${item.quantity}</span>
-                    <button class="kasir-cart-btn kasir-cart-btn-increase glass-btn" data-id="${item.menuItem.id}">+</button>
-                    <button class="kasir-cart-btn kasir-cart-btn-remove glass-btn" data-id="${item.menuItem.id}">Hapus</button>
-                  </div>
-                  <div class="kasir-cart-item-subtotal">${formatCurrency(item.subtotal)}</div>
-                </div>
-              `).join('')}
-        </div>
-      `;
+    // Show/hide empty state
+    if (tableEmpty) {
+      tableEmpty.style.display = hasItems ? 'none' : 'block';
+    }
 
-      // Event listeners untuk cart items
-      cartItemsContainer.querySelectorAll('.kasir-cart-btn-increase').forEach((btn) => {
+    if (orderTableBody) {
+      orderTableBody.innerHTML = orderItems.map((item, index) => `
+        <tr class="kasir-order-row ${index === selectedItemIndex ? 'selected' : ''}" data-index="${index}">
+          <td class="kasir-order-no">${index + 1}</td>
+          <td class="kasir-order-name">${item.menuItem.name}</td>
+          <td class="kasir-order-qty">
+            <div class="kasir-qty-controls">
+              <button class="kasir-qty-btn kasir-qty-decrease" data-index="${index}">−</button>
+              <span class="kasir-qty-value">${item.quantity}</span>
+              <button class="kasir-qty-btn kasir-qty-increase" data-index="${index}">+</button>
+            </div>
+          </td>
+          <td class="kasir-order-price">${formatCurrency(item.menuItem.price)}</td>
+          <td class="kasir-order-subtotal">${formatCurrency(item.subtotal)}</td>
+          <td class="kasir-order-action">
+            <button class="kasir-order-remove" data-index="${index}">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Row click to select
+      orderTableBody.querySelectorAll('.kasir-order-row').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          if ((e.target as HTMLElement).closest('.kasir-qty-btn, .kasir-order-remove')) return;
+          const index = parseInt(row.getAttribute('data-index')!);
+          selectedItemIndex = index;
+          renderOrderTable();
+        });
+      });
+
+      // Qty increase
+      orderTableBody.querySelectorAll('.kasir-qty-increase').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = btn.getAttribute('data-id')!;
-          const item = cartItems.find((i) => i.menuItem.id === id);
+          const index = parseInt(btn.getAttribute('data-index')!);
+          const item = orderItems[index];
           if (item) {
             item.quantity += 1;
             item.subtotal = item.menuItem.price * item.quantity;
-            renderCartPanel();
+            renderOrderTable();
           }
         });
       });
-      cartItemsContainer.querySelectorAll('.kasir-cart-btn-decrease').forEach((btn) => {
+
+      // Qty decrease
+      orderTableBody.querySelectorAll('.kasir-qty-decrease').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = btn.getAttribute('data-id')!;
-          const item = cartItems.find((i) => i.menuItem.id === id);
+          const index = parseInt(btn.getAttribute('data-index')!);
+          const item = orderItems[index];
           if (item) {
             item.quantity -= 1;
             if (item.quantity <= 0) {
-              cartItems = cartItems.filter((i) => i.menuItem.id !== item.menuItem.id);
+              orderItems.splice(index, 1);
+              if (selectedItemIndex === index) selectedItemIndex = null;
+              else if (selectedItemIndex !== null && selectedItemIndex > index) selectedItemIndex -= 1;
             } else {
               item.subtotal = item.menuItem.price * item.quantity;
             }
-            renderCartPanel();
+            renderOrderTable();
           }
         });
       });
-      cartItemsContainer.querySelectorAll('.kasir-cart-btn-remove').forEach((btn) => {
+
+      // Remove
+      orderTableBody.querySelectorAll('.kasir-order-remove').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = btn.getAttribute('data-id')!;
-          cartItems = cartItems.filter((i) => i.menuItem.id !== id);
-          renderCartPanel();
+          const index = parseInt(btn.getAttribute('data-index')!);
+          orderItems.splice(index, 1);
+          if (selectedItemIndex === index) selectedItemIndex = null;
+          else if (selectedItemIndex !== null && selectedItemIndex > index) selectedItemIndex -= 1;
+          renderOrderTable();
         });
       });
     }
-  }
 
-  // ==================== MENU RENDERING ====================
-  let activeCategory = 'Makanan';
-
-  function renderCategories(): void {
-    const categoryTabs = el.querySelectorAll('.kasir-category-tab');
-    categoryTabs.forEach((tab) => {
-      tab.classList.toggle('active', tab.getAttribute('data-category') === activeCategory);
-      tab.addEventListener('click', () => {
-        activeCategory = tab.getAttribute('data-category')!;
-        categoryTabs.forEach((t) => t.classList.toggle('active', t === tab));
-        renderMenu();
-      });
-    });
-  }
-
-  function handleMenuGridClick(e: MouseEvent): void {
-    const target = e.target as HTMLElement;
-    const card = target.closest('.kasir-menu-card');
-    if (!card) return;
-    const id = card.getAttribute('data-id');
-    if (!id) return;
-    const menuItem = getMenuItems().find((i) => i.id === id);
-    if (menuItem) {
-      addToCart(menuItem);
+    // Scroll button states
+    if (tableScrollWrapper) {
+      const scrollTop = tableScrollWrapper.scrollTop;
+      const maxScroll = tableScrollWrapper.scrollHeight - tableScrollWrapper.clientHeight;
+      if (scrollUpBtn) scrollUpBtn.disabled = scrollTop <= 0;
+      if (scrollDownBtn) scrollDownBtn.disabled = scrollTop >= maxScroll;
     }
   }
 
-  menuGrid.addEventListener('click', handleMenuGridClick);
-
-  function renderMenu(): void {
-    let items = getAvailableMenuItems();
-
-    if (activeCategory !== 'Semua') {
-      items = items.filter((item) => item.category === activeCategory);
-    }
-
-    const searchTerm = searchInput.value.toLowerCase().trim();
-    if (searchTerm) {
-      items = items.filter((item) =>
-        item.name.toLowerCase().includes(searchTerm)
-      );
-    }
-
-    menuGrid.innerHTML = items.map((item) => `
-      <div class="kasir-menu-card glass-card" data-id="${item.id}">
-        <div class="kasir-menu-card-image">${getCategoryIcon(item.category)}</div>
-        <div class="kasir-menu-card-name">${item.name}</div>
-        <div class="kasir-menu-card-price">${formatCurrency(item.price)}</div>
-      </div>
-    `).join('');
-  }
-
-  function getCategoryIcon(category: string): string {
-    const icons: Record<string, string> = {
-      'Makanan': '🍚',
-      'Lauk Pendamping': '🍗',
-      'Minuman': '🥤',
-    };
-    return icons[category] || '🍽️';
-  }
-
-  searchInput.addEventListener('input', () => {
-    renderMenu();
-  });
-
-  // ==================== ADD TO CART ====================
-  function addToCart(menuItem: MenuItem): void {
-    const existing = cartItems.find((i) => i.menuItem.id === menuItem.id);
-    if (existing) {
-      existing.quantity += 1;
-      existing.subtotal = existing.menuItem.price * existing.quantity;
+  // ==================== ADD TO ORDER ====================
+  function addToOrder(menuItem: MenuItem, quantity: number = 1): void {
+    const existingIndex = orderItems.findIndex((i) => i.menuItem.id === menuItem.id);
+    if (existingIndex >= 0) {
+      orderItems[existingIndex].quantity += quantity;
+      orderItems[existingIndex].subtotal = orderItems[existingIndex].menuItem.price * orderItems[existingIndex].quantity;
+      selectedItemIndex = existingIndex;
     } else {
-      cartItems.push({
+      orderItems.push({
         menuItem,
-        quantity: 1,
-        subtotal: menuItem.price,
+        quantity,
+        subtotal: menuItem.price * quantity,
       });
+      selectedItemIndex = orderItems.length - 1;
     }
-    renderCartPanel();
+    renderOrderTable();
   }
 
   // ==================== ACTION BUTTONS ====================
   function setupActionButtons(): void {
-    const buttons = actionButtons.querySelectorAll('.kasir-action-btn');
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const action = btn.getAttribute('data-action')!;
-        actionType = action as 'dine-in' | 'takeaway' | 'delivery' | 'pickup-ojol';
+    // Action dropdown
+    actionSelect.addEventListener('change', () => {
+      orderType = actionSelect.value as OrderType;
+      if (orderType === 'pickup-ojol') {
+        ojolFields.classList.remove('hidden');
+      } else {
+        ojolFields.classList.add('hidden');
+      }
+    });
 
-        // Update active state
-        buttons.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
+    // Customer name input
+    customerNameInput.addEventListener('input', () => {
+      customerName = customerNameInput.value.trim() || 'Walk-in Customer';
+    });
 
-        // Map action to orderType
-        switch (action) {
-          case 'dine-in':
-            orderType = 'dine-in';
-            break;
-          case 'takeaway':
-            orderType = 'takeaway';
-            break;
-          case 'delivery':
-            orderType = 'online'; // delivery maps to online
-            break;
-          case 'pickup-ojol':
-            orderType = 'online'; // pickup ojol maps to online
-            break;
+    // Ojol inputs
+    ojolDriverInput.addEventListener('input', () => {
+      ojolDriverName = ojolDriverInput.value.trim();
+    });
+
+    ojolCustomerInput.addEventListener('input', () => {
+      ojolCustomerName = ojolCustomerInput.value.trim();
+    });
+
+    // HOLD button
+    holdBtn.addEventListener('click', () => {
+      if (orderItems.length === 0) return;
+
+      // Validasi Pickup Ojol
+      if (orderType === 'pickup-ojol') {
+        if (!ojolDriverName.trim()) {
+          alert('Nama Ojol/Platform wajib diisi');
+          ojolDriverInput.focus();
+          return;
         }
+        if (!ojolCustomerName.trim()) {
+          alert('Nama Customer wajib diisi');
+          ojolCustomerInput.focus();
+          return;
+        }
+      }
 
-        // Show/hide Ojol fields
-        if (action === 'pickup-ojol') {
-          ojolFields.classList.remove('hidden');
-        } else {
-          ojolFields.classList.add('hidden');
+      if (confirm('Pesanan disimpan sementara / Pesanan disiapkan?')) {
+        saveHoldOrder();
+      }
+    });
+
+    // HAPUS button
+    deleteBtn.addEventListener('click', () => {
+      if (selectedItemIndex === null) {
+        alert('Pilih produk yang akan dihapus terlebih dahulu');
+        return;
+      }
+      if (confirm('Hapus produk yang dipilih dari daftar pesanan?')) {
+        orderItems.splice(selectedItemIndex, 1);
+        selectedItemIndex = null;
+        renderOrderTable();
+      }
+    });
+
+    // CANCEL button
+    cancelBtn.addEventListener('click', () => {
+      if (orderItems.length === 0) return;
+      if (confirm('Batalkan seluruh pesanan aktif?')) {
+        orderItems = [];
+        selectedItemIndex = null;
+        customerName = 'Walk-in Customer';
+        customerNameInput.value = 'Walk-in Customer';
+        orderType = 'dine-in';
+        actionSelect.value = 'dine-in';
+        ojolFields.classList.add('hidden');
+        ojolDriverName = '';
+        ojolCustomerName = '';
+        ojolDriverInput.value = '';
+        ojolCustomerInput.value = '';
+        renderOrderTable();
+      }
+    });
+
+    // SEARCH HOLDING button
+    searchHoldingBtn.addEventListener('click', () => {
+      loadHeldOrders();
+      renderHoldingList();
+      holdingModal.style.display = 'flex';
+    });
+
+    // PAY button
+    payBtn.addEventListener('click', () => {
+      if (orderItems.length === 0) return;
+
+      // Validasi Pickup Ojol
+      if (orderType === 'pickup-ojol') {
+        if (!ojolDriverName.trim()) {
+          alert('Nama Ojol/Platform wajib diisi');
+          ojolDriverInput.focus();
+          return;
+        }
+        if (!ojolCustomerName.trim()) {
+          alert('Nama Customer wajib diisi');
+          ojolCustomerInput.focus();
+          return;
+        }
+      }
+
+      // Simpan data ke sessionStorage untuk halaman Transaksi
+      const transaksiData = {
+        orderItems,
+        orderType,
+        customerName,
+        queueNumber,
+        ojolDriverName,
+        ojolCustomerName,
+        invoiceNumber, // Akan di-generate ulang di halaman Transaksi
+        transactionDate: new Intl.DateTimeFormat('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date()),
+        transactionTime: new Intl.DateTimeFormat('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }).format(new Date()),
+        cashierName: getSession()?.name || getSession()?.user || 'Kasir',
+      };
+      sessionStorage.setItem('transaksi_data', JSON.stringify(transaksiData));
+
+      // Navigasi ke halaman Transaksi (full page)
+      router.navigate('transaksi');
+    });
+
+    // Add Product button
+    addProductBtn.addEventListener('click', () => {
+      router.navigate('add-product');
+    });
+
+    // Quick search input
+    searchInput.addEventListener('input', () => {
+      const term = searchInput.value.toLowerCase().trim();
+      if (!term) return;
+
+      const menuItems = getAvailableMenuItems();
+      const matches = menuItems.filter((item) =>
+        item.name.toLowerCase().includes(term)
+      );
+
+      if (matches.length > 0) {
+        // Tampilkan hasil pencarian sebagai dropdown sederhana
+        showSearchResults(matches);
+      }
+    });
+
+    // Scroll arrows
+    scrollUpBtn.addEventListener('click', () => {
+      if (tableScrollWrapper) {
+        tableScrollWrapper.scrollBy({ top: -100, behavior: 'smooth' });
+      }
+    });
+
+    scrollDownBtn.addEventListener('click', () => {
+      if (tableScrollWrapper) {
+        tableScrollWrapper.scrollBy({ top: 100, behavior: 'smooth' });
+      }
+    });
+
+    if (tableScrollWrapper) {
+      tableScrollWrapper.addEventListener('scroll', () => {
+        renderOrderTable(); // Update scroll button states
+      });
+    }
+  }
+
+  function showSearchResults(matches: MenuItem[]): void {
+    // Hapus hasil pencarian sebelumnya jika ada
+    const existing = el.querySelector('.kasir-search-results');
+    if (existing) existing.remove();
+
+    const resultsEl = document.createElement('div');
+    resultsEl.className = 'kasir-search-results';
+    resultsEl.innerHTML = `
+      <div class="kasir-search-results-list">
+        ${matches.map((item) => `
+          <div class="kasir-search-result-item" data-id="${item.id}">
+            <span class="kasir-search-result-icon">🍽️</span>
+            <span class="kasir-search-result-name">${item.name}</span>
+            <span class="kasir-search-result-price">${formatCurrency(item.price)}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    // Posisikan di bawah search input
+    const searchRect = searchInput.getBoundingClientRect();
+    resultsEl.style.position = 'absolute';
+    resultsEl.style.top = (searchRect.bottom + window.scrollY) + 'px';
+    resultsEl.style.left = searchRect.left + 'px';
+    resultsEl.style.width = searchRect.width + 'px';
+    resultsEl.style.zIndex = '1000';
+
+    el.appendChild(resultsEl);
+
+    // Klik item hasil pencarian
+    resultsEl.querySelectorAll('.kasir-search-result-item').forEach((itemEl) => {
+      itemEl.addEventListener('click', () => {
+        const id = itemEl.getAttribute('data-id')!;
+        const menuItem = getMenuItemById(id);
+        if (menuItem) {
+          addToOrder(menuItem);
+        }
+        resultsEl.remove();
+        searchInput.value = '';
+      });
+    });
+
+    // Klik di luar untuk menutup
+    const clickOutsideHandler = (e: MouseEvent) => {
+      if (!resultsEl.contains(e.target as Node) && e.target !== searchInput) {
+        resultsEl.remove();
+        document.removeEventListener('click', clickOutsideHandler);
+      }
+    };
+    setTimeout(() => document.addEventListener('click', clickOutsideHandler), 100);
+  }
+
+  // ==================== HOLD ORDER FUNCTIONS ====================
+  function loadHeldOrders(): void {
+    try {
+      const raw = localStorage.getItem('held_orders');
+      if (raw) {
+        heldOrders = JSON.parse(raw);
+      } else {
+        heldOrders = [];
+      }
+    } catch {
+      heldOrders = [];
+    }
+  }
+
+  function saveHeldOrders(): void {
+    try {
+      localStorage.setItem('held_orders', JSON.stringify(heldOrders));
+    } catch {
+      // localStorage penuh/tidak tersedia
+    }
+  }
+
+  function saveHoldOrder(): void {
+    const holdEntry = {
+      id: Date.now().toString(),
+      timestamp: new Date().toISOString(),
+      items: [...orderItems],
+      customerName,
+      queueNumber,
+      orderType,
+      ojolDriverName,
+      ojolCustomerName,
+      cashierName: getSession()?.name || getSession()?.user || 'Kasir',
+    };
+    heldOrders.push(holdEntry);
+    saveHeldOrders();
+
+    // Kosongkan pesanan aktif
+    orderItems = [];
+    selectedItemIndex = null;
+    customerName = 'Walk-in Customer';
+    customerNameInput.value = 'Walk-in Customer';
+    orderType = 'dine-in';
+    actionSelect.value = 'dine-in';
+    ojolFields.classList.add('hidden');
+    ojolDriverName = '';
+    ojolCustomerName = '';
+    ojolDriverInput.value = '';
+    ojolCustomerInput.value = '';
+    renderOrderTable();
+  }
+
+  function renderHoldingList(): void {
+    if (!holdingList) return;
+
+    const searchTerm = holdingSearchInput.value.toLowerCase().trim();
+    let filtered = heldOrders;
+
+    if (searchTerm) {
+      filtered = heldOrders.filter((hold) =>
+        hold.customerName.toLowerCase().includes(searchTerm) ||
+        hold.queueNumber.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    if (filtered.length === 0) {
+      holdingList.innerHTML = `
+        <div class="kasir-holding-empty">
+          <span class="kasir-holding-empty-icon">📭</span>
+          <p class="kasir-holding-empty-text">Tidak ada pesanan HOLD</p>
+        </div>
+      `;
+      return;
+    }
+
+    holdingList.innerHTML = filtered.map((hold) => `
+      <div class="kasir-holding-item glass-card" data-id="${hold.id}">
+        <div class="kasir-holding-item-info">
+          <div class="kasir-holding-item-queue">${hold.queueNumber}</div>
+          <div class="kasir-holding-item-customer">${hold.customerName}</div>
+          <div class="kasir-holding-item-action">${getActionTypeLabel(hold.orderType)}</div>
+          <div class="kasir-holding-item-time">${new Date(hold.timestamp).toLocaleString('id-ID')}</div>
+          <div class="kasir-holding-item-total">
+            ${formatCurrency(hold.items.reduce((sum: number, item: any) => sum + item.subtotal, 0))}
+            (${hold.items.reduce((sum: number, item: any) => sum + item.quantity, 0)} item)
+          </div>
+        </div>
+        <button class="kasir-holding-btn-restore glass-btn btn-primary" data-id="${hold.id}">Panggil Kembali</button>
+      </div>
+    `).join('');
+
+    holdingList.querySelectorAll('.kasir-holding-btn-restore').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id')!;
+        const hold = heldOrders.find((h) => h.id === id);
+        if (hold) {
+          // Konfirmasi jika ada draft aktif
+          if (orderItems.length > 0) {
+            if (!confirm('Ada draft pesanan aktif. Lanjutkan memanggil pesanan HOLD ini? Draft akan dihapus.')) {
+              return;
+            }
+          }
+
+          // Restore pesanan HOLD
+          orderItems = hold.items.map((item: any) => ({
+            menuItem: item.menuItem,
+            quantity: item.quantity,
+            subtotal: item.subtotal,
+          }));
+          selectedItemIndex = null;
+          customerName = hold.customerName || 'Walk-in Customer';
+          customerNameInput.value = customerName;
+          queueNumber = hold.queueNumber || '';
+          queueNumberInput.value = queueNumber;
+          orderType = hold.orderType || 'dine-in';
+          actionSelect.value = orderType;
+          ojolDriverName = hold.ojolDriverName || '';
+          ojolCustomerName = hold.ojolCustomerName || '';
+          ojolDriverInput.value = ojolDriverName;
+          ojolCustomerInput.value = ojolCustomerName;
+
+          if (orderType === 'pickup-ojol') {
+            ojolFields.classList.remove('hidden');
+          } else {
+            ojolFields.classList.add('hidden');
+          }
+
+          // Hapus dari daftar HOLD
+          heldOrders = heldOrders.filter((h) => h.id !== id);
+          saveHeldOrders();
+
+          renderOrderTable();
+          holdingModal.style.display = 'none';
         }
       });
     });
   }
 
-  // ==================== CUSTOMER NAME INPUT ====================
-  customerNameInput.addEventListener('input', () => {
-    customerName = customerNameInput.value.trim() || 'Walk-in Customer';
+  // ==================== SEARCH HOLDING MODAL EVENTS ====================
+  holdingClose.addEventListener('click', () => {
+    holdingModal.style.display = 'none';
   });
 
-  // ==================== OJOL INPUTS ====================
-  ojolDriverInput.addEventListener('input', () => {
-    ojolDriverName = ojolDriverInput.value.trim();
+  holdingBackdrop.addEventListener('click', () => {
+    holdingModal.style.display = 'none';
   });
 
-  ojolCustomerInput.addEventListener('input', () => {
-    ojolCustomerName = ojolCustomerInput.value.trim();
+  holdingBtnCancel.addEventListener('click', () => {
+    holdingModal.style.display = 'none';
   });
 
-  // ==================== PAY BUTTON ====================
-  payBtn.addEventListener('click', () => {
-    if (cartItems.length === 0) return;
-
-    // Validasi Ojol fields
-    if (actionType === 'pickup-ojol') {
-      if (!ojolDriverName.trim()) {
-        alert('Nama driver Ojol wajib diisi');
-        ojolDriverInput.focus();
-        return;
-      }
-      if (!ojolCustomerName.trim()) {
-        alert('Nama pelanggan Ojol wajib diisi');
-        ojolCustomerInput.focus();
-        return;
-      }
-    }
-
-    // Simpan data ke sessionStorage untuk halaman Transaksi
-    const transaksiData = {
-      cartItems,
-      orderType,
-      customerName,
-      queueNumber,
-      actionType,
-      ojolDriverName,
-      ojolCustomerName,
-      invoiceNumber,
-      transactionDate: new Intl.DateTimeFormat('id-ID', {
-        timeZone: 'Asia/Jakarta',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(new Date()),
-      transactionTime: new Intl.DateTimeFormat('id-ID', {
-        timeZone: 'Asia/Jakarta',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      }).format(new Date()),
-      cashierName: getSession()?.name || getSession()?.user || 'Kasir',
-    };
-    sessionStorage.setItem('transaksi_data', JSON.stringify(transaksiData));
-
-    // Navigasi ke halaman Transaksi
-    router.navigate('transaksi');
+  holdingSearchInput.addEventListener('input', () => {
+    renderHoldingList();
   });
 
   // ==================== INITIALIZE ====================
@@ -484,20 +811,26 @@ export function createKasirPage(): HTMLElement {
     updateDateTime();
     setInterval(updateDateTime, 1000);
 
-    // Generate invoice & queue number
-    generateInvoiceAndQueue();
+    // Generate queue number (hanya satu kali saat halaman dimuat)
+    generateQueueNumber();
 
     // Setup action buttons
     setupActionButtons();
 
-    // Render categories and menu
-    renderCategories();
-    renderMenu();
-
-    // Render initial cart
-    renderCartPanel();
+    // Render initial order table
+    renderOrderTable();
   }
 
   initialize();
   return el;
+}
+
+function getActionTypeLabel(type: string): string {
+  const labels: Record<string, string> = {
+    'dine-in': 'Makan di Tempat',
+    'takeaway': 'Take Away',
+    'delivery': 'Delivery',
+    'pickup-ojol': 'Pickup Ojol',
+  };
+  return labels[type] || type;
 }
