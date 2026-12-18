@@ -133,8 +133,8 @@ html, body, #app {
   background: linear-gradient(135deg, var(--color-bg-panel), var(--color-bg-surface));
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  margin-bottom: var(--space-6);
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
   box-shadow: var(--shadow-md);
 }
 
@@ -208,8 +208,8 @@ html, body, #app {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: var(--space-8) var(--space-4);
-  min-height: 500px;
+  padding: var(--space-4);
+  min-height: 200px;
 }
 
 .placeholder-icon-large {
@@ -237,8 +237,8 @@ html, body, #app {
   background-color: var(--color-bg-panel);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  margin-bottom: var(--space-6);
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
   box-shadow: var(--shadow-sm);
 }
 
@@ -839,7 +839,7 @@ html, body, #app {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.2);
   z-index: var(--z-modal);
 }
 
@@ -1057,7 +1057,7 @@ html, body, #app {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.2);
   z-index: var(--z-modal);
 }
 
@@ -1234,7 +1234,7 @@ html, body, #app {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.2);
   z-index: var(--z-modal);
 }
 
@@ -1642,7 +1642,7 @@ html, body, #app {
 }
 
 .page-header {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-2);
 }
 
 .page-title {
@@ -2566,7 +2566,7 @@ html, body, #app {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: rgba(0, 0, 0, 0.2);
   z-index: var(--z-modal);
 }
 

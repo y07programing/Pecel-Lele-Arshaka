@@ -52,24 +52,6 @@ export function createKasirPage(): HTMLElement {
     return [];
   }
 
-  // Proses data produk dari Add Product page (sessionStorage) - array dari keranjang sementara
-  const addProductCart = sessionStorage.getItem('add_product_cart');
-  if (addProductCart) {
-    try {
-      const cartArray = JSON.parse(addProductCart);
-      if (Array.isArray(cartArray)) {
-        cartArray.forEach((item: { menuItem: any; quantity: number }) => {
-          if (item.menuItem && item.quantity) {
-            addToOrder(item.menuItem, item.quantity);
-          }
-        });
-      }
-    } catch {
-      // Abaikan error parsing
-    }
-    sessionStorage.removeItem('add_product_cart');
-  }
-
   // Muat orderItems yang tersimpan dari session (jika ada) untuk melengkapi pesanan yang belum disimpan
   const savedOrderItems = loadOrderItemsFromSession();
   if (savedOrderItems.length > 0 && orderItems.length === 0) {
@@ -878,6 +860,25 @@ export function createKasirPage(): HTMLElement {
 
     // Setup action buttons
     setupActionButtons();
+
+    // Proses data produk dari Add Product page (sessionStorage) - array dari keranjang sementara
+    // Dipindahkan ke sini agar DOM referensi sudah tersedia saat addToOrder dipanggil
+    const addProductCart = sessionStorage.getItem('add_product_cart');
+    if (addProductCart) {
+      try {
+        const cartArray = JSON.parse(addProductCart);
+        if (Array.isArray(cartArray)) {
+          cartArray.forEach((item: { menuItem: any; quantity: number }) => {
+            if (item.menuItem && item.quantity) {
+              addToOrder(item.menuItem, item.quantity);
+            }
+          });
+        }
+      } catch {
+        // Abaikan error parsing
+      }
+      sessionStorage.removeItem('add_product_cart');
+    }
 
     // Render initial order table
     renderOrderTable();

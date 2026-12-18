@@ -185,19 +185,20 @@
 
 /* Page header */
 .page-header {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-2);
 }
 
 .page-title {
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
-  margin-bottom: var(--space-2);
+  margin: 0 0 var(--space-1) 0;
 }
 
 .page-subtitle {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
+  margin: 0;
 }
 
 /* Grid responsif */
