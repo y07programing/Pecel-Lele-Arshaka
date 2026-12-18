@@ -23,12 +23,13 @@ export function createTransaksiPage(): HTMLElement {
   let ojolCustomerName = '';
   let selectedPaymentMethod: PaymentMethod = 'cash';
   let cashReceived: number | undefined;
-  let invoiceNumber = '';
+  let invoiceNumber = ''; // Akan di-generate saat SAVE
   let transactionDate = '';
   let transactionTime = '';
   let cashierName = '';
   let isSaving = false;
   let lastTransaction: any = null;
+  let saveLock = false; // Perlindungan double-click
 
   // ==================== HELPER FUNCTIONS ====================
   function getTotal(): number {
@@ -60,6 +61,216 @@ export function createTransaksiPage(): HTMLElement {
       transfer: 'Transfer Bank',
     };
     return labels[method];
+  }
+
+  // ==================== KEYPAD POPUP ====================
+  function showKeypadPopup(
+    currentValue: number | undefined,
+    onResult: (value: number | undefined) => void
+  ): void {
+    // Hapus popup lama jika ada
+    const existing = el.querySelector('.transaksi-keypad-popup');
+    if (existing) existing.remove();
+
+    const displayValue = currentValue !== undefined ? formatCurrency(currentValue) : 'Rp 0';
+
+    const popup = document.createElement('div');
+    popup.className = 'transaksi-keypad-popup';
+    popup.innerHTML = `
+      <div class="transaksi-keypad-backdrop"></div>
+      <div class="transaksi-keypad-dialog glass-modal">
+        <div class="transaksi-keypad-header">
+          <h2 class="transaksi-keypad-title">Masukkan Nominal</h2>
+          <div class="transaksi-keypad-display" id="transaksi-keypad-display">${displayValue}</div>
+        </div>
+        <div class="transaksi-keypad-body">
+          <div class="transaksi-keypad-grid">
+            <button class="transaksi-keypad-btn" data-digit="7">7</button>
+            <button class="transaksi-keypad-btn" data-digit="8">8</button>
+            <button class="transaksi-keypad-btn" data-digit="9">9</button>
+            <button class="transaksi-keypad-btn" data-digit="4">4</button>
+            <button class="transaksi-keypad-btn" data-digit="5">5</button>
+            <button class="transaksi-keypad-btn" data-digit="6">6</button>
+            <button class="transaksi-keypad-btn" data-digit="1">1</button>
+            <button class="transaksi-keypad-btn" data-digit="2">2</button>
+            <button class="transaksi-keypad-btn" data-digit="3">3</button>
+            <button class="transaksi-keypad-btn transaksi-keypad-btn-wide" data-action="000">000</button>
+            <button class="transaksi-keypad-btn" data-digit="0">0</button>
+            <button class="transaksi-keypad-btn transaksi-keypad-btn-backspace" data-action="backspace">←</button>
+          </div>
+        </div>
+        <div class="transaksi-keypad-footer">
+          <button class="transaksi-keypad-btn-clear glass-btn" id="transaksi-keypad-clear">Clear</button>
+          <button class="transaksi-keypad-btn-cancel glass-btn" id="transaksi-keypad-cancel">Batal</button>
+          <button class="transaksi-keypad-btn-done btn-primary" id="transaksi-keypad-done">Selesai</button>
+        </div>
+      </div>
+    `;
+
+    el.appendChild(popup);
+
+    const displayEl = popup.querySelector('#transaksi-keypad-display') as HTMLElement;
+    let currentDigits = currentValue !== undefined ? Math.round(currentValue).toString() : '';
+
+    function updateDisplay(): void {
+      const val = currentDigits === '' ? 0 : parseInt(currentDigits, 10);
+      displayEl.textContent = formatCurrency(val);
+    }
+
+    // Digit buttons
+    popup.querySelectorAll('.transaksi-keypad-btn[data-digit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const digit = btn.getAttribute('data-digit')!;
+        if (currentDigits.length < 12) {
+          currentDigits += digit;
+          updateDisplay();
+        }
+      });
+    });
+
+    // 000 button
+    const btn000 = popup.querySelector('.transaksi-keypad-btn[data-action="000"]') as HTMLButtonElement;
+    btn000.addEventListener('click', () => {
+      if (currentDigits.length < 10) {
+        currentDigits += '000';
+        updateDisplay();
+      }
+    });
+
+    // Backspace
+    const btnBackspace = popup.querySelector('.transaksi-keypad-btn-backspace') as HTMLButtonElement;
+    btnBackspace.addEventListener('click', () => {
+      currentDigits = currentDigits.slice(0, -1);
+      updateDisplay();
+    });
+
+    // Clear
+    const btnClear = popup.querySelector('#transaksi-keypad-clear') as HTMLButtonElement;
+    btnClear.addEventListener('click', () => {
+      currentDigits = '';
+      updateDisplay();
+    });
+
+    // Cancel
+    const btnCancel = popup.querySelector('#transaksi-keypad-cancel') as HTMLButtonElement;
+    btnCancel.addEventListener('click', () => {
+      popup.remove();
+    });
+
+    // Done
+    const btnDone = popup.querySelector('#transaksi-keypad-done') as HTMLButtonElement;
+    btnDone.addEventListener('click', () => {
+      const val = currentDigits === '' ? undefined : parseInt(currentDigits, 10);
+      onResult(val);
+      popup.remove();
+    });
+
+    // Backdrop click
+    const backdrop = popup.querySelector('.transaksi-keypad-backdrop') as HTMLElement;
+    backdrop.addEventListener('click', () => {
+      const val = currentDigits === '' ? undefined : parseInt(currentDigits, 10);
+      onResult(val);
+      popup.remove();
+    });
+
+    updateDisplay();
+  }
+
+  // ==================== KONFIRMASI TRANSAKSI POPUP ====================
+  function showConfirmPopup(
+    onSave: () => void,
+    onCancel: () => void,
+    onEdit: () => void
+  ): void {
+    // Hapus popup lama jika ada
+    const existing = el.querySelector('.transaksi-confirm-popup');
+    if (existing) existing.remove();
+
+    const total = getTotal();
+    const change = selectedPaymentMethod === 'cash' && cashReceived !== undefined ? cashReceived - total : 0;
+
+    const popup = document.createElement('div');
+    popup.className = 'transaksi-confirm-popup';
+    popup.innerHTML = `
+      <div class="transaksi-confirm-backdrop"></div>
+      <div class="transaksi-confirm-dialog glass-modal">
+        <div class="transaksi-confirm-header">
+          <h2 class="transaksi-confirm-title">Konfirmasi Transaksi</h2>
+        </div>
+        <div class="transaksi-confirm-body">
+          <div class="transaksi-confirm-field">
+            <label class="transaksi-confirm-label">Nama Pelanggan</label>
+            <span class="transaksi-confirm-value">${customerName}</span>
+          </div>
+          <div class="transaksi-confirm-field">
+            <label class="transaksi-confirm-label">Metode Pembayaran</label>
+            <span class="transaksi-confirm-value">${getPaymentMethodLabel(selectedPaymentMethod)}</span>
+          </div>
+          <div class="transaksi-confirm-field">
+            <label class="transaksi-confirm-label">Nominal</label>
+            <span class="transaksi-confirm-value">${selectedPaymentMethod === 'cash' && cashReceived !== undefined ? formatCurrency(cashReceived) : formatCurrency(total)}</span>
+          </div>
+          <div class="transaksi-confirm-field">
+            <label class="transaksi-confirm-label">Jenis Pesanan</label>
+            <span class="transaksi-confirm-value">${getActionTypeLabel(actionType)}</span>
+          </div>
+          <div class="transaksi-confirm-field transaksi-confirm-field-total">
+            <label class="transaksi-confirm-label">Total Belanja</label>
+            <span class="transaksi-confirm-value">${formatCurrency(total)}</span>
+          </div>
+          ${selectedPaymentMethod === 'cash' ? `
+          <div class="transaksi-confirm-field transaksi-confirm-field-change">
+            <label class="transaksi-confirm-label">Kembalian</label>
+            <span class="transaksi-confirm-value">${change >= 0 ? formatCurrency(change) : 'Rp 0'}</span>
+          </div>
+          ` : ''}
+          <div class="transaksi-confirm-field">
+            <label class="transaksi-confirm-label">Invoice</label>
+            <span class="transaksi-confirm-value" style="font-family: monospace;">${invoiceNumber || '(akan di-generate saat simpan)'}</span>
+          </div>
+          <div class="transaksi-confirm-field">
+            <label class="transaksi-confirm-label">Antrean</label>
+            <span class="transaksi-confirm-value">${queueNumber || '-'}</span>
+          </div>
+          <div class="transaksi-confirm-field">
+            <label class="transaksi-confirm-label">Total Item</label>
+            <span class="transaksi-confirm-value">${getItemCount()}</span>
+          </div>
+        </div>
+        <div class="transaksi-confirm-footer">
+          <button class="transaksi-confirm-btn-edit glass-btn" id="transaksi-confirm-edit">EDIT</button>
+          <button class="transaksi-confirm-btn-cancel glass-btn" id="transaksi-confirm-cancel">CANCEL</button>
+          <button class="transaksi-confirm-btn-save btn-primary" id="transaksi-confirm-save">SAVE</button>
+        </div>
+      </div>
+    `;
+
+    el.appendChild(popup);
+
+    const btnEdit = popup.querySelector('#transaksi-confirm-edit') as HTMLButtonElement;
+    const btnCancel = popup.querySelector('#transaksi-confirm-cancel') as HTMLButtonElement;
+    const btnSave = popup.querySelector('#transaksi-confirm-save') as HTMLButtonElement;
+
+    btnEdit.addEventListener('click', () => {
+      popup.remove();
+      onEdit();
+    });
+
+    btnCancel.addEventListener('click', () => {
+      popup.remove();
+      onCancel();
+    });
+
+    btnSave.addEventListener('click', () => {
+      popup.remove();
+      onSave();
+    });
+
+    const backdrop = popup.querySelector('.transaksi-confirm-backdrop') as HTMLElement;
+    backdrop.addEventListener('click', () => {
+      popup.remove();
+      onCancel();
+    });
   }
 
   // ==================== RENDER ====================
@@ -188,15 +399,11 @@ export function createTransaksiPage(): HTMLElement {
             <div class="transaksi-cash-section ${selectedPaymentMethod !== 'cash' ? 'hidden' : ''}" id="transaksi-cash-section">
               <div class="transaksi-cash-input-group">
                 <label class="transaksi-cash-label">Jumlah Uang Diterima</label>
-                <input
-                  type="number"
-                  class="transaksi-cash-input glass-input"
-                  id="transaksi-cash-received"
-                  placeholder="0"
-                  min="0"
-                  step="1000"
-                  value="${cashReceived !== undefined ? cashReceived : ''}"
-                />
+                <div class="transaksi-cash-input-wrapper">
+                  <span class="transaksi-cash-prefix">Rp</span>
+                  <span class="transaksi-cash-display" id="transaksi-cash-display">${cashReceived !== undefined ? formatCurrency(cashReceived) : '0'}</span>
+                  <button class="transaksi-cash-btn-keypad" id="transaksi-cash-btn-keypad" type="button">🔢</button>
+                </div>
               </div>
               <div class="transaksi-cash-calculation">
                 <div class="transaksi-cash-row">
@@ -231,7 +438,7 @@ export function createTransaksiPage(): HTMLElement {
                 <span class="transaksi-action-icon">❌</span>
                 <span class="transaksi-action-label">CANCEL</span>
               </button>
-              <button class="transaksi-btn-save btn-primary" id="transaksi-btn-save" ${cartItems.length === 0 || isSaving ? 'disabled' : ''}>
+              <button class="transaksi-btn-save btn-primary" id="transaksi-btn-save" ${cartItems.length === 0 || isSaving || saveLock ? 'disabled' : ''}>
                 ${isSaving ? 'Menyimpan...' : 'SAVE'}
               </button>
             </div>
@@ -269,13 +476,14 @@ export function createTransaksiPage(): HTMLElement {
       });
     });
 
-    // Cash received input
-    const cashReceivedInput = el.querySelector('#transaksi-cash-received') as HTMLInputElement;
-    if (cashReceivedInput) {
-      cashReceivedInput.addEventListener('input', () => {
-        const value = parseFloat(cashReceivedInput.value);
-        cashReceived = isNaN(value) ? undefined : value;
-        render();
+    // Keypad button for cash input
+    const btnKeypad = el.querySelector('#transaksi-cash-btn-keypad') as HTMLButtonElement;
+    if (btnKeypad) {
+      btnKeypad.addEventListener('click', () => {
+        showKeypadPopup(cashReceived, (value) => {
+          cashReceived = value;
+          render();
+        });
       });
     }
 
@@ -290,7 +498,8 @@ export function createTransaksiPage(): HTMLElement {
     // SAVE button
     const saveBtn = el.querySelector('#transaksi-btn-save') as HTMLButtonElement;
     saveBtn.addEventListener('click', async () => {
-      await handleSave();
+      if (saveLock) return;
+      await handleSaveWithConfirm();
     });
 
     // Print modal buttons
@@ -316,8 +525,8 @@ export function createTransaksiPage(): HTMLElement {
     });
   }
 
-  // ==================== HANDLE SAVE ====================
-  async function handleSave(): Promise<void> {
+  // ==================== HANDLE SAVE WITH CONFIRM ====================
+  async function handleSaveWithConfirm(): Promise<void> {
     if (cartItems.length === 0) {
       alert('Keranjang kosong, tidak ada item untuk disimpan');
       return;
@@ -332,23 +541,51 @@ export function createTransaksiPage(): HTMLElement {
       }
     }
 
-    // Cek duplikat invoice
-    if (invoiceNumber) {
-      const existingTx = await transactionService.getTransactionByInvoice(invoiceNumber);
-      if (existingTx) {
-        alert(`Invoice ${invoiceNumber} sudah ada. Silakan buat transaksi baru.`);
+    // Validasi QRIS dan Transfer
+    if (selectedPaymentMethod !== 'cash') {
+      const total = getTotal();
+      if (cashReceived === undefined || cashReceived < total) {
+        alert('Nominal pembayaran tidak mencukupi');
         return;
       }
     }
 
-    isSaving = true;
-    render();
+    // Tampilkan popup konfirmasi
+    showConfirmPopup(
+      async () => {
+        await handleSave();
+      },
+      () => {
+        // Cancel - kembali ke form pembayaran, jangan hapus apa-apa
+      },
+      () => {
+        // Edit - kembali ke form pembayaran, jangan hapus apa-apa
+      }
+    );
+  }
+
+  // ==================== HANDLE SAVE ====================
+  async function handleSave(): Promise<void> {
+    if (saveLock) return;
+    saveLock = true;
 
     try {
       // Generate invoice number jika belum ada (format: PLA-DDMMYY-XXXX)
       if (!invoiceNumber) {
         invoiceNumber = await generateInvoiceNumberForSave();
       }
+
+      // Cek duplikat invoice
+      const existingTx = await transactionService.getTransactionByInvoice(invoiceNumber);
+      if (existingTx) {
+        alert(`Invoice ${invoiceNumber} sudah ada. Silakan buat transaksi baru.`);
+        saveLock = false;
+        render();
+        return;
+      }
+
+      isSaving = true;
+      render();
 
       // Simpan transaksi ke IndexedDB
       const transaction = await transactionService.saveTransaction({
@@ -379,6 +616,7 @@ export function createTransaksiPage(): HTMLElement {
       alert('Gagal menyimpan transaksi: ' + (error as Error).message);
     } finally {
       isSaving = false;
+      saveLock = false;
       render();
     }
   }
@@ -450,6 +688,7 @@ export function createTransaksiPage(): HTMLElement {
       transactionDate = data.transactionDate || '';
       transactionTime = data.transactionTime || '';
       cashierName = data.cashierName || '';
+      // invoiceNumber sengaja tidak diambil dari data Kasir (akan di-generate saat SAVE)
     } catch (e) {
       console.error('Gagal memuat data transaksi:', e);
     }

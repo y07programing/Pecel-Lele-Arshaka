@@ -9,13 +9,12 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/pages.css';
 import './styles/add-product-styles.css';
+import './styles/transaksi-styles.css';
 
 import { themeManager } from './theme';
 import { router } from './router';
 import { ThemeName } from './types';
 import { createNavigation } from './components/Navigation';
-import { createThemeSelector } from './components/ThemeSelector';
-import { createOnlineStatus } from './components/OnlineStatus';
 import { createDashboardPage } from './pages/Dashboard';
 import { createKasirPage } from './pages/Kasir';
 import { createAddProductPage } from './pages/AddProduct';
@@ -96,20 +95,6 @@ if (!checkAuth()) {
   const navigation = createNavigation(topNavEl, (page: string) => {
     router.navigate(page as any);
   });
-
-  const themeSelector = createThemeSelector(headerEl);
-  createOnlineStatus(headerEl);
-
-  // Add user identity
-  try {
-    const session = getSession();
-    if (session) {
-      const userInfo = document.createElement('div');
-      userInfo.className = 'header-user';
-      userInfo.innerHTML = `<span class="header-user-avatar">👤</span><span class="header-user-name">${session.name || session.user} (${session.role})</span>`;
-      headerEl.appendChild(userInfo);
-    }
-  } catch {}
 
   // Add logout button to header
   const logoutBtn = document.createElement('button');

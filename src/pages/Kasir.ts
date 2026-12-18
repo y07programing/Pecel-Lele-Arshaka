@@ -25,9 +25,32 @@ export function createKasirPage(): HTMLElement {
   let queueNumber = '';
   let ojolDriverName = '';
   let ojolCustomerName = '';
-  let invoiceNumber = ''; // Hanya di-generate saat SAVE
+  let invoiceNumber = ''; // Hanya di-generate saat SAVE (final), sementara PLA-DDMMYY-0000 untuk HOLD
   let currentSequenceNumber = 0;
   let heldOrders: any[] = []; // Pesanan HOLD disimpan di localStorage
+
+  // Fungsi untuk menyimpan orderItems ke sessionStorage (supaya survive navigasi ke Add Product)
+  function saveOrderItemsToSession(): void {
+    try {
+      sessionStorage.setItem('kasir_order_items', JSON.stringify(orderItems));
+    } catch {
+      // Abaikan error
+    }
+  }
+
+  // Fungsi untuk memulihkan orderItems dari sessionStorage
+  function loadOrderItemsFromSession(): CartItem[] {
+    try {
+      const raw = sessionStorage.getItem('kasir_order_items');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Abaikan error parsing
+    }
+    return [];
+  }
 
   // Proses data produk dari Add Product page (sessionStorage) - array dari keranjang sementara
   const addProductCart = sessionStorage.getItem('add_product_cart');
@@ -45,6 +68,12 @@ export function createKasirPage(): HTMLElement {
       // Abaikan error parsing
     }
     sessionStorage.removeItem('add_product_cart');
+  }
+
+  // Muat orderItems yang tersimpan dari session (jika ada) untuk melengkapi pesanan yang belum disimpan
+  const savedOrderItems = loadOrderItemsFromSession();
+  if (savedOrderItems.length > 0 && orderItems.length === 0) {
+    orderItems = savedOrderItems;
   }
 
   // ==================== DOM ELEMENTS ====================
@@ -280,16 +309,28 @@ export function createKasirPage(): HTMLElement {
     }
   }
 
-  // ==================== INVOICE & QUEUE GENERATION ====================
-  async function generateQueueNumber(): Promise<void> {
+  // ==================== QUEUE NUMBER GENERATION ====================
+  // Nomor antrean di-generate secara lokal tanpa mengkonsumsi nomor urut transaksi database.
+  // Nomor urut transaksi hanya dikonsumsi saat SAVE (pembayaran berhasil).
+  function generateQueueNumberLocal(): void {
     const date = getJakartaDateString();
-    const sequence = await getNextSequenceNumber(date);
-    currentSequenceNumber = sequence;
-    const queueSeq = sequence;
-    queueNumber = `A${queueSeq.toString().padStart(3, '0')}`;
+    const sessionKey = `kasir_queue_counter_${date}`;
+    let counter = 0;
+    try {
+      const raw = sessionStorage.getItem(sessionKey);
+      if (raw) counter = parseInt(raw, 10) || 0;
+    } catch {}
+    counter += 1;
+    try {
+      sessionStorage.setItem(sessionKey, counter.toString());
+    } catch {}
+    currentSequenceNumber = counter;
+    queueNumber = `A${counter.toString().padStart(3, '0')}`;
     if (queueNumberInput) queueNumberInput.value = queueNumber;
   }
 
+  // Fungsi generateInvoiceNumber tidak digunakan di Kasir (hanya di Transaksi saat SAVE)
+  // Dipertahankan untuk kompatibilitas jika diperlukan di masa depan.
   async function generateInvoiceNumber(): Promise<string> {
     const date = getJakartaDateString();
     const sequence = await getNextSequenceNumber(date);
@@ -357,6 +398,7 @@ export function createKasirPage(): HTMLElement {
             item.quantity += 1;
             item.subtotal = item.menuItem.price * item.quantity;
             renderOrderTable();
+            saveOrderItemsToSession();
           }
         });
       });
@@ -376,6 +418,7 @@ export function createKasirPage(): HTMLElement {
               item.subtotal = item.menuItem.price * item.quantity;
             }
             renderOrderTable();
+            saveOrderItemsToSession();
           }
         });
       });
@@ -388,6 +431,7 @@ export function createKasirPage(): HTMLElement {
           if (selectedItemIndex === index) selectedItemIndex = null;
           else if (selectedItemIndex !== null && selectedItemIndex > index) selectedItemIndex -= 1;
           renderOrderTable();
+          saveOrderItemsToSession();
         });
       });
     }
@@ -417,6 +461,7 @@ export function createKasirPage(): HTMLElement {
       selectedItemIndex = orderItems.length - 1;
     }
     renderOrderTable();
+    saveOrderItemsToSession();
   }
 
   // ==================== ACTION BUTTONS ====================
@@ -496,7 +541,10 @@ export function createKasirPage(): HTMLElement {
         ojolCustomerName = '';
         ojolDriverInput.value = '';
         ojolCustomerInput.value = '';
+        invoiceNumber = '';
+        if (invoiceInput) invoiceInput.value = '';
         renderOrderTable();
+        saveOrderItemsToSession();
       }
     });
 
@@ -671,6 +719,8 @@ export function createKasirPage(): HTMLElement {
   }
 
   function saveHoldOrder(): void {
+    // Nomor invoice sementara untuk pesanan HOLD (tidak mengkonsumsi nomor urut transaksi)
+    const holdInvoiceNumber = `PLA-${getJakartaDateString().replace(/-/g, '').substring(2)}-0000`;
     const holdEntry = {
       id: Date.now().toString(),
       timestamp: new Date().toISOString(),
@@ -680,6 +730,7 @@ export function createKasirPage(): HTMLElement {
       orderType,
       ojolDriverName,
       ojolCustomerName,
+      invoiceNumber: holdInvoiceNumber,
       cashierName: getSession()?.name || getSession()?.user || 'Kasir',
     };
     heldOrders.push(holdEntry);
@@ -697,7 +748,10 @@ export function createKasirPage(): HTMLElement {
     ojolCustomerName = '';
     ojolDriverInput.value = '';
     ojolCustomerInput.value = '';
+    invoiceNumber = '';
+    if (invoiceInput) invoiceInput.value = '';
     renderOrderTable();
+    saveOrderItemsToSession();
   }
 
   function renderHoldingList(): void {
@@ -727,6 +781,7 @@ export function createKasirPage(): HTMLElement {
       <div class="kasir-holding-item glass-card" data-id="${hold.id}">
         <div class="kasir-holding-item-info">
           <div class="kasir-holding-item-queue">${hold.queueNumber}</div>
+          <div class="kasir-holding-item-invoice" style="font-size: var(--font-size-xs); color: var(--color-text-muted); font-family: monospace;">${hold.invoiceNumber || 'PLA-...-0000'}</div>
           <div class="kasir-holding-item-customer">${hold.customerName}</div>
           <div class="kasir-holding-item-action">${getActionTypeLabel(hold.orderType)}</div>
           <div class="kasir-holding-item-time">${new Date(hold.timestamp).toLocaleString('id-ID')}</div>
@@ -762,6 +817,8 @@ export function createKasirPage(): HTMLElement {
           customerNameInput.value = customerName;
           queueNumber = hold.queueNumber || '';
           queueNumberInput.value = queueNumber;
+          invoiceNumber = hold.invoiceNumber || '';
+          if (invoiceInput) invoiceInput.value = invoiceNumber;
           orderType = hold.orderType || 'dine-in';
           actionSelect.value = orderType;
           ojolDriverName = hold.ojolDriverName || '';
@@ -780,6 +837,7 @@ export function createKasirPage(): HTMLElement {
           saveHeldOrders();
 
           renderOrderTable();
+          saveOrderItemsToSession();
           holdingModal.style.display = 'none';
         }
       });
@@ -815,8 +873,8 @@ export function createKasirPage(): HTMLElement {
     updateDateTime();
     setInterval(updateDateTime, 1000);
 
-    // Generate queue number (hanya satu kali saat halaman dimuat)
-    generateQueueNumber();
+    // Generate queue number (hanya satu kali saat halaman dimuat, tidak mengkonsumsi nomor urut transaksi)
+    generateQueueNumberLocal();
 
     // Setup action buttons
     setupActionButtons();
