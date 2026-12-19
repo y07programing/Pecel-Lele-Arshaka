@@ -698,7 +698,8 @@ export function createTransaksiPage(): HTMLElement {
       orderType = data.orderType || 'dine-in';
       customerName = data.customerName || 'Walk-in Customer';
       queueNumber = data.queueNumber || '';
-      actionType = data.actionType || 'dine-in';
+      // Kasir menyimpan orderType, Transaksi membaca actionType — sinkronkan keduanya
+      actionType = data.actionType || data.orderType || 'dine-in';
       ojolDriverName = data.ojolDriverName || '';
       ojolCustomerName = data.ojolCustomerName || '';
       transactionDate = data.transactionDate || '';
