@@ -64,12 +64,12 @@ export function createTransaksiPage(): HTMLElement {
   }
 
   // ==================== KEYPAD POPUP ====================
-  function showKeypadPopup(
+  function openPaymentKeypad(
     currentValue: number | undefined,
     onResult: (value: number | undefined) => void
   ): void {
-    // Hapus popup lama jika ada
-    const existing = el.querySelector('.transaksi-keypad-popup');
+    // Hapus popup lama jika ada (cari di document.body, bukan di el)
+    const existing = document.querySelector('.transaksi-keypad-popup');
     if (existing) existing.remove();
 
     const displayValue = currentValue !== undefined ? formatCurrency(currentValue) : 'Rp 0';
@@ -107,7 +107,8 @@ export function createTransaksiPage(): HTMLElement {
       </div>
     `;
 
-    el.appendChild(popup);
+    // Mount keypad ke document.body agar tidak terclipping oleh .app-main / .page-container
+    document.body.appendChild(popup);
 
     const displayEl = popup.querySelector('#transaksi-keypad-display') as HTMLElement;
     let currentDigits = currentValue !== undefined ? Math.round(currentValue).toString() : '';
@@ -151,13 +152,13 @@ export function createTransaksiPage(): HTMLElement {
       updateDisplay();
     });
 
-    // Cancel
+    // Cancel — tutup tanpa menyimpan
     const btnCancel = popup.querySelector('#transaksi-keypad-cancel') as HTMLButtonElement;
     btnCancel.addEventListener('click', () => {
       popup.remove();
     });
 
-    // Done
+    // Done — simpan nilai ke onResult
     const btnDone = popup.querySelector('#transaksi-keypad-done') as HTMLButtonElement;
     btnDone.addEventListener('click', () => {
       const val = currentDigits === '' ? undefined : parseInt(currentDigits, 10);
@@ -165,11 +166,9 @@ export function createTransaksiPage(): HTMLElement {
       popup.remove();
     });
 
-    // Backdrop click
+    // Backdrop click — tutup tanpa menyimpan (bukan auto-confirm)
     const backdrop = popup.querySelector('.transaksi-keypad-backdrop') as HTMLElement;
     backdrop.addEventListener('click', () => {
-      const val = currentDigits === '' ? undefined : parseInt(currentDigits, 10);
-      onResult(val);
       popup.remove();
     });
 
@@ -476,14 +475,30 @@ export function createTransaksiPage(): HTMLElement {
       });
     });
 
-    // Keypad button for cash input
+    // Shared function to open keypad from either the amount display or the icon button
+    function openKeypadFromCash(): void {
+      openPaymentKeypad(cashReceived, (value) => {
+        cashReceived = value;
+        render();
+      });
+    }
+
+    // Keypad button for cash input (icon)
     const btnKeypad = el.querySelector('#transaksi-cash-btn-keypad') as HTMLButtonElement;
     if (btnKeypad) {
-      btnKeypad.addEventListener('click', () => {
-        showKeypadPopup(cashReceived, (value) => {
-          cashReceived = value;
-          render();
-        });
+      btnKeypad.addEventListener('click', (e) => {
+        e.preventDefault();
+        openKeypadFromCash();
+      });
+    }
+
+    // Click on the displayed payment amount also opens the keypad
+    const cashDisplay = el.querySelector('#transaksi-cash-display') as HTMLElement;
+    if (cashDisplay) {
+      cashDisplay.style.cursor = 'pointer';
+      cashDisplay.addEventListener('click', (e) => {
+        e.preventDefault();
+        openKeypadFromCash();
       });
     }
 

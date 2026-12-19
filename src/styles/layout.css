@@ -162,24 +162,15 @@
 
   .app-main {
     padding: var(--space-3);
-    margin-top: 88px;
+    margin-top: 0;
   }
 }
 
 /* Responsive: tablet dan desktop */
 @media (min-width: 768px) {
-  .app-header {
-    position: fixed;
-    top: 48px;
-    left: 0;
-    right: 0;
-    z-index: var(--z-sticky);
-    height: 48px;
-  }
-
   .app-main {
     padding: var(--space-4);
-    margin-top: 96px;
+    margin-top: 0;
   }
 }
 
