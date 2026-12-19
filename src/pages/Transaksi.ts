@@ -181,8 +181,8 @@ export function createTransaksiPage(): HTMLElement {
     onCancel: () => void,
     onEdit: () => void
   ): void {
-    // Hapus popup lama jika ada
-    const existing = el.querySelector('.transaksi-confirm-popup');
+    // Hapus popup lama jika ada (cari di document.body, bukan di el)
+    const existing = document.querySelector('.transaksi-confirm-popup');
     if (existing) existing.remove();
 
     const total = getTotal();
@@ -244,7 +244,8 @@ export function createTransaksiPage(): HTMLElement {
       </div>
     `;
 
-    el.appendChild(popup);
+    // Mount konfirmasi ke document.body agar tidak terclipping oleh .app-main / .page-container
+    document.body.appendChild(popup);
 
     const btnEdit = popup.querySelector('#transaksi-confirm-edit') as HTMLButtonElement;
     const btnCancel = popup.querySelector('#transaksi-confirm-cancel') as HTMLButtonElement;
@@ -547,21 +548,21 @@ export function createTransaksiPage(): HTMLElement {
       return;
     }
 
-    // Validasi pembayaran tunai
+    const total = getTotal();
+
+    // Validasi pembayaran tunai: wajib cashReceived >= total
     if (selectedPaymentMethod === 'cash') {
-      const total = getTotal();
       if (cashReceived === undefined || cashReceived < total) {
         alert('Jumlah uang diterima tidak mencukupi');
         return;
       }
     }
 
-    // Validasi QRIS dan Transfer
+    // Validasi QRIS dan Transfer: tidak memerlukan cashReceived (pembayaran verifikasi manual)
+    // cashReceived di-set ke total untuk keperluan penyimpanan
     if (selectedPaymentMethod !== 'cash') {
-      const total = getTotal();
-      if (cashReceived === undefined || cashReceived < total) {
-        alert('Nominal pembayaran tidak mencukupi');
-        return;
+      if (cashReceived === undefined) {
+        cashReceived = total;
       }
     }
 
